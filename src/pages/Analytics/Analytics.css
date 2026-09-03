@@ -1,0 +1,69 @@
+.analytics-page {
+  padding: 24px;
+  animation: fadeIn 0.3s ease;
+}
+
+.charts-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 24px;
+}
+
+.chart-card {
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+}
+
+.chart-card.wide {
+  grid-column: span 2;
+}
+
+.chart-card h3 {
+  margin: 0 0 24px 0;
+  font-size: 16px;
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.chart-wrapper {
+  height: 300px;
+  width: 100%;
+}
+
+/* Custom Tooltip */
+.custom-tooltip {
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-color);
+  padding: 12px;
+  border-radius: 8px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+}
+
+.custom-tooltip .label {
+  margin: 0 0 8px 0;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.custom-tooltip .desc {
+  margin: 0;
+  font-size: 14px;
+}
+
+/* Override recharts internal legend styling */
+.recharts-legend-item-text {
+  color: var(--text-muted) !important;
+}
+
+@media (max-width: 1024px) {
+  .chart-card.wide {
+    grid-column: span 1;
+  }
+  .charts-grid {
+    grid-template-columns: 1fr;
+  }
+}

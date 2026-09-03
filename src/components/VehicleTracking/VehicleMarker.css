@@ -1,0 +1,71 @@
+.custom-vehicle-div-icon {
+  background: transparent;
+  border: none;
+}
+
+.v-marker-wrapper {
+  position: relative;
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.v-marker-direction {
+  width: 24px;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.1s linear;
+  filter: drop-shadow(0 2px 4px rgba(0,0,0,0.5));
+}
+
+/* Status Colors */
+.v-marker-wrapper.moving .v-marker-direction { color: var(--color-primary); }
+.v-marker-wrapper.slow .v-marker-direction { color: var(--color-warning); }
+.v-marker-wrapper.stopped .v-marker-direction { color: var(--text-muted); }
+
+/* Selected State */
+.v-marker-wrapper.selected .v-marker-direction {
+  color: var(--color-secondary);
+  filter: drop-shadow(0 0 8px var(--color-secondary));
+}
+
+.v-marker-wrapper.selected::before {
+  content: '';
+  position: absolute;
+  width: 40px;
+  height: 40px;
+  border: 2px dashed var(--color-secondary);
+  border-radius: 50%;
+  animation: rotate-ring 4s linear infinite;
+}
+
+.v-marker-label {
+  position: absolute;
+  bottom: -20px;
+  background: rgba(17, 24, 39, 0.8);
+  color: #fff;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: bold;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.2s;
+  border: 1px solid var(--border-color);
+}
+
+.v-marker-wrapper:hover .v-marker-label,
+.v-marker-wrapper.selected .v-marker-label {
+  opacity: 1;
+}
+
+@keyframes rotate-ring {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}

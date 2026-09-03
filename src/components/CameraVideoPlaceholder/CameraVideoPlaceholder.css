@@ -1,0 +1,172 @@
+.camera-placeholder-card {
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.video-container {
+  position: relative;
+  background-color: #000;
+  aspect-ratio: 16 / 9;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.video-offline-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-muted);
+  gap: 12px;
+}
+
+.video-offline-state p {
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: 2px;
+  margin: 0;
+  color: var(--text-primary);
+}
+
+.video-offline-state .sub-status {
+  font-size: 12px;
+}
+
+.video-online-placeholder {
+  width: 100%;
+  height: 100%;
+  /* Subtle gradient to make the empty area look less flat */
+  background: radial-gradient(circle at center, #111827 0%, #000000 100%);
+}
+
+.live-badge {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  background-color: rgba(0, 0, 0, 0.6);
+  color: var(--color-danger);
+  padding: 6px 12px;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  backdrop-filter: blur(4px);
+  border: 1px solid rgba(251, 113, 133, 0.3);
+}
+
+.pulse-icon {
+  animation: icon-pulse 2s infinite;
+}
+
+@keyframes icon-pulse {
+  0% { opacity: 1; }
+  50% { opacity: 0.3; }
+  100% { opacity: 1; }
+}
+
+/* Detection overlay styling */
+.detection-overlay {
+  position: absolute;
+  border: 2px solid var(--color-success);
+  background-color: rgba(52, 211, 153, 0.1);
+  pointer-events: none;
+}
+
+.detection-label {
+  position: absolute;
+  top: -28px;
+  left: -2px;
+  background-color: var(--color-success);
+  color: #000;
+  padding: 4px 8px;
+  font-size: 12px;
+  font-weight: bold;
+  display: flex;
+  gap: 8px;
+  border-top-left-radius: 4px;
+  border-top-right-radius: 4px;
+  white-space: nowrap;
+}
+
+.detection-label .conf {
+  opacity: 0.8;
+  font-size: 11px;
+}
+
+.camera-details {
+  padding: 16px;
+  background-color: var(--bg-card);
+}
+
+.camera-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.camera-header h4 {
+  margin: 0;
+  font-size: 16px;
+  color: var(--text-primary);
+}
+
+.status-badge {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 4px 8px;
+  border-radius: 12px;
+  letter-spacing: 0.5px;
+}
+
+.status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+
+.status-badge.online {
+  background-color: rgba(52, 211, 153, 0.1);
+  color: var(--color-success);
+}
+.status-badge.online .status-dot { background-color: var(--color-success); }
+
+.status-badge.offline {
+  background-color: rgba(251, 113, 133, 0.1);
+  color: var(--color-danger);
+}
+.status-badge.offline .status-dot { background-color: var(--color-danger); }
+
+.status-badge.degraded {
+  background-color: rgba(251, 191, 36, 0.1);
+  color: var(--color-warning);
+}
+.status-badge.degraded .status-dot { background-color: var(--color-warning); }
+
+.camera-meta {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.camera-meta p {
+  margin: 0;
+}
+
+.last-detection {
+  color: var(--color-primary);
+}

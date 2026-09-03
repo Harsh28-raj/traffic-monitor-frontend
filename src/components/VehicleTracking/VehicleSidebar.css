@@ -1,0 +1,128 @@
+.vt-sidebar {
+  width: 280px;
+  background-color: var(--bg-card);
+  border-right: 1px solid var(--border-color);
+  display: flex;
+  flex-direction: column;
+  z-index: 10;
+}
+
+.vt-sidebar-header {
+  padding: 20px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.vt-sidebar-header h3 {
+  margin: 0 0 16px 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-muted);
+  letter-spacing: 1px;
+}
+
+.vt-search-box {
+  position: relative;
+}
+
+.vt-search-box .search-icon {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--text-muted);
+}
+
+.vt-search-box input {
+  width: 100%;
+  background-color: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  color: var(--text-primary);
+  padding: 10px 10px 10px 36px;
+  border-radius: 6px;
+  font-size: 13px;
+  outline: none;
+  transition: border-color 0.2s;
+}
+
+.vt-search-box input:focus {
+  border-color: var(--color-primary);
+}
+
+.vt-vehicle-list {
+  flex: 1;
+  overflow-y: auto;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.vt-vehicle-item {
+  display: flex;
+  align-items: center;
+  padding: 12px;
+  background-color: var(--bg-secondary);
+  border: 1px solid transparent;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.vt-vehicle-item:hover {
+  background-color: rgba(56, 189, 248, 0.05);
+  border-color: rgba(56, 189, 248, 0.2);
+}
+
+.vt-vehicle-item.selected {
+  background-color: rgba(56, 189, 248, 0.1);
+  border-color: var(--color-primary);
+}
+
+.status-indicator {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin-right: 12px;
+}
+
+.status-indicator.moving { background-color: var(--color-primary); }
+.status-indicator.slow { background-color: var(--color-warning); }
+.status-indicator.stopped { background-color: var(--text-muted); }
+
+.v-item-info {
+  flex: 1;
+}
+
+.v-item-info h4 {
+  margin: 0 0 4px 0;
+  font-size: 14px;
+  color: var(--text-primary);
+}
+
+.v-status-text {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.v-item-speed {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.no-results {
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 13px;
+  padding: 20px;
+}
+
+@media (max-width: 768px) {
+  .vt-sidebar {
+    position: absolute;
+    height: 100%;
+    transform: translateX(-100%);
+    transition: transform 0.3s;
+  }
+  /* On mobile, this would be toggled via a button. For now, assuming standard desktop/tablet view */
+}
