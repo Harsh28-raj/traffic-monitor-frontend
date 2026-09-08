@@ -193,3 +193,51 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* Analytics mini-card (side panel) */
+.analytics-mini-card {
+  background-color: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  padding: 12px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.analytics-mini-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.analytics-mini-label {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.analytics-mini-value {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-primary);
+  text-align: right;
+}
+
+.top-camera-row {
+  padding-top: 8px;
+  border-top: 1px solid var(--border-color);
+}
+
+.top-camera-value {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+}
+
+.top-camera-count {
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--color-primary, #38BDF8);
+}

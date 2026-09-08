@@ -10,6 +10,7 @@ import Alerts from './pages/Alerts/Alerts';
 import Cameras from './pages/Cameras/Cameras';
 import Reports from './pages/Reports/Reports';
 import Chat from './pages/Chat/Chat';
+import VideoAnalysis from './pages/VideoAnalysis/VideoAnalysis';
 import './App.css';
 
 function App() {
@@ -39,8 +40,9 @@ function App() {
               <Route path="/analytics" element={<Analytics />} />
               <Route path="/alerts" element={<Alerts />} />
               <Route path="/cameras" element={<Cameras />} />
-              <Route path="/reports" element={<Reports />} />
-              <Route path="/chat" element={<Chat />} />
+              <Route path="/reports"  element={<Reports />} />
+              <Route path="/chat"     element={<Chat />} />
+              <Route path="/video"    element={<VideoAnalysis />} />
             </Routes>
           </div>
         </main>

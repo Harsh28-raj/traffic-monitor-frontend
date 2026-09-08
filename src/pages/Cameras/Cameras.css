@@ -125,6 +125,51 @@
   to { transform: rotate(360deg); }
 }
 
+.error-state,
+.empty-state {
+  padding: 40px;
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 14px;
+}
+
+.error-state { color: var(--color-danger); }
+
+.location-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--text-muted);
+}
+
+.coord-cell {
+  font-size: 12px;
+  font-family: monospace;
+}
+
+/* Source tag */
+.source-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 3px 8px;
+  border-radius: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+
+.source-tag.real {
+  background-color: rgba(52, 211, 153, 0.1);
+  color: var(--color-success);
+}
+
+.source-tag.demo {
+  background-color: rgba(56, 189, 248, 0.1);
+  color: var(--color-primary);
+}
+
 @media (max-width: 1024px) {
   .health-summary {
     grid-template-columns: repeat(2, 1fr);

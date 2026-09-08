@@ -1,3 +1,7 @@
+/* ═══════════════════════════════════════════════════════════════
+   CameraVideoPlaceholder — Urban Traffic Intelligence
+   ═══════════════════════════════════════════════════════════════ */
+
 .camera-placeholder-card {
   background-color: var(--bg-card);
   border: 1px solid var(--border-color);
@@ -5,7 +9,10 @@
   overflow: hidden;
   display: flex;
   flex-direction: column;
+  transition: border-color 0.2s;
 }
+
+/* ── Video container ─────────────────────────────────────────── */
 
 .video-container {
   position: relative;
@@ -35,46 +42,407 @@
   color: var(--text-primary);
 }
 
-.video-offline-state .sub-status {
-  font-size: 12px;
-}
+.video-offline-state .sub-status { font-size: 12px; }
 
 .video-online-placeholder {
   width: 100%;
   height: 100%;
-  /* Subtle gradient to make the empty area look less flat */
   background: radial-gradient(circle at center, #111827 0%, #000000 100%);
 }
 
+/* Demo video fills the container */
+.demo-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+/* ── Overlay badges ──────────────────────────────────────────── */
+
+/* Demo Feed — replaces the old LIVE badge for local files */
+.demo-badge {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  background: rgba(0,0,0,0.65);
+  color: var(--color-warning);
+  border: 1px solid rgba(251,191,36,0.4);
+  padding: 4px 10px;
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1.2px;
+  backdrop-filter: blur(4px);
+  user-select: none;
+}
+
+/* Legacy LIVE badge kept for non-demo use */
 .live-badge {
   position: absolute;
-  top: 16px;
-  right: 16px;
+  top: 10px;
+  right: 10px;
   background-color: rgba(0, 0, 0, 0.6);
   color: var(--color-danger);
-  padding: 6px 12px;
+  padding: 4px 10px;
   border-radius: 4px;
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 700;
   letter-spacing: 1px;
   backdrop-filter: blur(4px);
   border: 1px solid rgba(251, 113, 133, 0.3);
 }
 
-.pulse-icon {
-  animation: icon-pulse 2s infinite;
-}
+.pulse-icon { animation: icon-pulse 2s infinite; }
 
 @keyframes icon-pulse {
-  0% { opacity: 1; }
-  50% { opacity: 0.3; }
-  100% { opacity: 1; }
+  0%,100% { opacity: 1; }
+  50%      { opacity: 0.3; }
 }
 
-/* Detection overlay styling */
+/* ── Analyze button (overlay on video) ───────────────────────── */
+
+.cvp-analyze-btn {
+  position: absolute;
+  bottom: 12px;
+  right: 12px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  background: rgba(56,189,248,0.9);
+  color: #000;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+  backdrop-filter: blur(6px);
+  border: none;
+  cursor: pointer;
+  transition: background 0.2s, opacity 0.2s;
+  z-index: 5;
+}
+
+.cvp-analyze-btn:hover:not(:disabled) {
+  background: rgba(14,165,233,0.95);
+}
+
+.cvp-analyze-btn--busy {
+  background: rgba(56,189,248,0.5);
+  cursor: not-allowed;
+}
+
+/* ── Card footer ─────────────────────────────────────────────── */
+
+.camera-details {
+  padding: 12px 16px;
+  background-color: var(--bg-card);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.camera-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+
+.camera-header-left {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.camera-header h4 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.cam-location {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+/* Status badges */
+.status-badge {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 10px;
+  letter-spacing: 0.5px;
+  flex-shrink: 0;
+}
+
+.status-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.status-badge.online   { background: rgba(52,211,153,0.1); color: var(--color-success); }
+.status-badge.online   .status-dot { background: var(--color-success); }
+.status-badge.active   { background: rgba(52,211,153,0.1); color: var(--color-success); }
+.status-badge.active   .status-dot { background: var(--color-success); }
+.status-badge.offline  { background: rgba(251,113,133,0.1); color: var(--color-danger); }
+.status-badge.offline  .status-dot { background: var(--color-danger); }
+.status-badge.degraded { background: rgba(251,191,36,0.1); color: var(--color-warning); }
+.status-badge.degraded .status-dot { background: var(--color-warning); }
+.status-badge.demo     { background: rgba(251,191,36,0.1); color: var(--color-warning); }
+.status-badge.demo     .status-dot { background: var(--color-warning); }
+
+/* ── Phase status row ────────────────────────────────────────── */
+
+.cvp-phase-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--text-muted);
+  flex-wrap: wrap;
+}
+
+.cvp-phase--completed { color: var(--color-success); }
+.cvp-phase--failed    { color: var(--color-danger); }
+.cvp-phase--uploading,
+.cvp-phase--processing { color: var(--color-primary); }
+
+/* Inline progress bar */
+.cvp-progress-track {
+  flex: 1;
+  min-width: 60px;
+  height: 3px;
+  background: var(--border-color);
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.cvp-progress-fill {
+  height: 100%;
+  background: var(--color-primary);
+  border-radius: 2px;
+  transition: width 0.4s ease;
+}
+
+.cvp-progress-indeterminate {
+  height: 100%;
+  width: 40%;
+  background: var(--color-primary);
+  border-radius: 2px;
+  animation: cvp-indeterminate 1.4s ease infinite;
+}
+
+@keyframes cvp-indeterminate {
+  0%   { transform: translateX(-100%); }
+  100% { transform: translateX(350%); }
+}
+
+/* Error message */
+.cvp-error-msg {
+  display: flex;
+  align-items: flex-start;
+  gap: 5px;
+  font-size: 11px;
+  color: var(--color-danger);
+  background: rgba(251,113,133,0.07);
+  border: 1px solid rgba(251,113,133,0.2);
+  border-radius: 5px;
+  padding: 6px 8px;
+}
+
+/* ── Analysis result panel ───────────────────────────────────── */
+
+.cvp-result {
+  border-top: 1px solid var(--border-color);
+  background: var(--bg-secondary);
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* Summary */
+.cvp-result-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.cvp-best-plate {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: rgba(56,189,248,0.07);
+  border: 1px solid rgba(56,189,248,0.2);
+  border-radius: 7px;
+  padding: 8px 12px;
+}
+
+.cvp-bp-label {
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.cvp-bp-text {
+  font-family: monospace;
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--color-primary);
+  letter-spacing: 2px;
+}
+
+.cvp-stat-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.cvp-stat {
+  font-size: 11px;
+  color: var(--text-muted);
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 4px;
+  padding: 3px 8px;
+}
+
+.cvp-stat strong {
+  color: var(--text-primary);
+}
+
+.cvp-plates-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.cvp-plate-chip {
+  font-family: monospace;
+  font-size: 12px;
+  font-weight: 700;
+  background: rgba(56,189,248,0.1);
+  border: 1px solid rgba(56,189,248,0.25);
+  color: var(--color-primary);
+  padding: 2px 9px;
+  border-radius: 5px;
+  letter-spacing: 0.8px;
+}
+
+/* Tracks list */
+.cvp-tracks { display: flex; flex-direction: column; gap: 4px; }
+
+.cvp-tracks-label {
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  color: var(--text-muted);
+  margin-bottom: 2px;
+}
+
+.cvp-track-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 7px 10px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  font-size: 12px;
+}
+
+.cvp-track-info {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex: 1;
+  min-width: 0;
+}
+
+.cvp-track-type   { font-weight: 600; color: var(--text-primary); text-transform: capitalize; }
+.cvp-track-conf   { font-size: 10px; color: var(--color-success); background: rgba(52,211,153,0.1); padding: 1px 5px; border-radius: 3px; }
+.cvp-track-detail { font-size: 11px; color: var(--text-muted); }
+
+.cvp-track-plate-wrap {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+.cvp-track-plate {
+  font-family: monospace;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--color-primary);
+  letter-spacing: 0.8px;
+}
+
+.cvp-track-plate-conf { font-size: 10px; color: var(--text-muted); }
+.cvp-no-plate         { font-size: 11px; color: var(--text-muted); font-style: italic; }
+
+/* View Trajectory button */
+.cvp-traj-btn {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  font-size: 10px;
+  font-weight: 600;
+  background: rgba(56,189,248,0.1);
+  border: 1px solid rgba(56,189,248,0.25);
+  color: var(--color-primary);
+  border-radius: 4px;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.cvp-traj-btn:hover { background: rgba(56,189,248,0.2); }
+
+.cvp-track-ts { font-size: 10px; color: var(--text-muted); margin-left: auto; white-space: nowrap; }
+
+.cvp-no-vehicles {
+  font-size: 12px;
+  color: var(--text-muted);
+  font-style: italic;
+  text-align: center;
+  padding: 8px 0;
+}
+
+.cvp-job-id {
+  font-size: 10px;
+  color: var(--text-muted);
+  text-align: right;
+}
+
+.cvp-mono { font-family: monospace; }
+
+/* ── Spin animation ──────────────────────────────────────────── */
+
+.cvp-spin {
+  animation: cvp-rotate 0.75s linear infinite;
+  display: inline-block;
+}
+
+@keyframes cvp-rotate { to { transform: rotate(360deg); } }
+
+/* ── Legacy detection overlay (kept for non-demo use) ────────── */
+
 .detection-overlay {
   position: absolute;
   border: 2px solid var(--color-success);
@@ -98,75 +466,14 @@
   white-space: nowrap;
 }
 
-.detection-label .conf {
-  opacity: 0.8;
-  font-size: 11px;
-}
+.detection-label .conf { opacity: 0.8; font-size: 11px; }
 
-.camera-details {
-  padding: 16px;
-  background-color: var(--bg-card);
-}
-
-.camera-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 8px;
-}
-
-.camera-header h4 {
-  margin: 0;
-  font-size: 16px;
-  color: var(--text-primary);
-}
-
-.status-badge {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 10px;
-  font-weight: 700;
-  padding: 4px 8px;
-  border-radius: 12px;
-  letter-spacing: 0.5px;
-}
-
-.status-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-}
-
-.status-badge.online {
-  background-color: rgba(52, 211, 153, 0.1);
-  color: var(--color-success);
-}
-.status-badge.online .status-dot { background-color: var(--color-success); }
-
-.status-badge.offline {
-  background-color: rgba(251, 113, 133, 0.1);
-  color: var(--color-danger);
-}
-.status-badge.offline .status-dot { background-color: var(--color-danger); }
-
-.status-badge.degraded {
-  background-color: rgba(251, 191, 36, 0.1);
-  color: var(--color-warning);
-}
-.status-badge.degraded .status-dot { background-color: var(--color-warning); }
-
+/* Camera meta (legacy) */
 .camera-meta {
   display: flex;
   justify-content: space-between;
-  font-size: 13px;
+  font-size: 12px;
   color: var(--text-muted);
 }
-
-.camera-meta p {
-  margin: 0;
-}
-
-.last-detection {
-  color: var(--color-primary);
-}
+.camera-meta p { margin: 0; }
+.last-detection { color: var(--color-primary); }

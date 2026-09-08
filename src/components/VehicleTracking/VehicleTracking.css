@@ -71,6 +71,24 @@
   overflow: hidden;
 }
 
+/* Plate-not-found notice */
+.vt-plate-banner {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(251,191,36,0.12);
+  border: 1px solid rgba(251,191,36,0.35);
+  color: var(--color-warning);
+  font-size: 12px;
+  padding: 8px 18px;
+  border-radius: 20px;
+  z-index: 500;
+  white-space: nowrap;
+  pointer-events: none;
+  backdrop-filter: blur(8px);
+}
+
 .vt-map-area {
   flex: 1;
   position: relative;

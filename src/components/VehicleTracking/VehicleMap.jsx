@@ -2,130 +2,165 @@ import React, { useEffect, useRef } from 'react';
 import { MapContainer, TileLayer, Polyline, Marker, Popup, useMap } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
 import L from 'leaflet';
-import VehicleMarker from './VehicleMarker';
 import MapControls from './MapControls';
 import MapLegend from './MapLegend';
 import './VehicleMap.css';
 
-// Incident Custom Icon
-const incidentIcon = new L.DivIcon({
-  className: 'custom-incident-icon',
-  html: `<div class="incident-marker">
-           <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" class="css-i6dzq1"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
-         </div>`,
-  iconSize: [24, 24],
-  iconAnchor: [12, 12]
-});
+// ── Custom marker icons ───────────────────────────────────────────────────────
 
-// Map Controller for following vehicle
-const MapController = ({ selectedVehicle, isFollowing }) => {
+const makeCameraIcon = (type) => {
+  const colors = { first: '#34D399', last: '#FB7185', mid: '#38BDF8', only: '#FBBF24' };
+  const color  = colors[type] || colors.mid;
+  return new L.DivIcon({
+    className: '',
+    html: `<div class="traj-marker traj-marker--${type}" style="background:${color};border-color:${color}"></div>`,
+    iconSize:   [16, 16],
+    iconAnchor: [8, 8],
+    popupAnchor:[0, -12],
+  });
+};
+
+const ICON_ONLY  = makeCameraIcon('only');
+const ICON_FIRST = makeCameraIcon('first');
+const ICON_LAST  = makeCameraIcon('last');
+const ICON_MID   = makeCameraIcon('mid');
+
+// ── Fit-bounds controller ─────────────────────────────────────────────────────
+// Re-runs whenever `points` identity changes (new vehicle selected).
+
+const BoundsController = ({ points }) => {
   const map = useMap();
   useEffect(() => {
-    if (selectedVehicle && isFollowing) {
-      map.setView([selectedVehicle.lat, selectedVehicle.lng], map.getZoom(), {
-        animate: true,
-        duration: 0.5
-      });
+    if (!points || points.length === 0) return;
+    // Build bounds from ONLY these trajectory points — no other coordinates
+    const latLngs = points.map(p => [p.lat, p.lng]);
+    const bounds  = L.latLngBounds(latLngs);
+    if (bounds.isValid()) {
+      map.fitBounds(bounds, { padding: [48, 48], maxZoom: 15, animate: true });
     }
-  }, [selectedVehicle, isFollowing, map]);
+  // points array identity changes on every new vehicle selection
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [points]);
   return null;
 };
 
-const VehicleMap = ({ vehicles, routes, traffic, incidents, layers, setLayers, selectedVehicle, isFollowing, setIsFollowing, onSelectVehicle }) => {
+// ── Helpers ───────────────────────────────────────────────────────────────────
+
+const formatTs = (iso) => {
+  if (!iso) return '—';
+  try {
+    return new Date(iso).toLocaleString(undefined, {
+      month: 'short', day: 'numeric',
+      hour: '2-digit', minute: '2-digit',
+    });
+  } catch { return iso; }
+};
+
+const getIcon = (idx, total) => {
+  if (total === 1) return ICON_ONLY;
+  if (idx === 0)   return ICON_FIRST;
+  if (idx === total - 1) return ICON_LAST;
+  return ICON_MID;
+};
+
+const getSightingLabel = (idx, total) => {
+  if (total === 1)       return 'Only Sighting';
+  if (idx === 0)         return 'First Sighting';
+  if (idx === total - 1) return 'Latest Sighting';
+  return `Sighting #${idx + 1}`;
+};
+
+// ── VehicleMap ────────────────────────────────────────────────────────────────
+
+const VehicleMap = ({
+  selectedVehicleId,
+  trajectoryPoints,     // [{lat,lng,camera_id,sequence,timestamp,dwell_time}]
+  layers,
+  setLayers,
+}) => {
   const mapRef = useRef(null);
-  
-  const getTrafficColor = (level) => {
-    switch(level) {
-      case 'LOW': return '#34D399';
-      case 'MEDIUM': return '#FBBF24';
-      case 'HIGH': return '#FB7185';
-      case 'VERY_HIGH': return '#9f1239';
-      default: return '#34D399';
-    }
-  };
+
+  const hasTrajectory = Array.isArray(trajectoryPoints) && trajectoryPoints.length > 0;
+  const polylinePath  = hasTrajectory ? trajectoryPoints.map(p => [p.lat, p.lng]) : [];
 
   return (
     <div className="vehicle-map-wrapper">
-      <MapContainer 
-        center={[28.6139, 77.2090]} 
-        zoom={11} 
+      <MapContainer
+        center={[28.6139, 77.2090]}
+        zoom={11}
         style={{ height: '100%', width: '100%' }}
-        zoomControl={false} // Using custom controls
+        zoomControl={false}
         ref={mapRef}
       >
-        <MapController selectedVehicle={selectedVehicle} isFollowing={isFollowing} />
-        
+        {hasTrajectory && <BoundsController points={trajectoryPoints} />}
+
         <TileLayer
           url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
-          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
           className="dark-map-tiles"
         />
 
-        {layers.traffic && traffic.map(t => (
-          <Polyline 
-            key={t.id} 
-            positions={t.path} 
-            color={getTrafficColor(t.level)} 
-            weight={4}
-            opacity={0.8}
+        {/* Trajectory polyline — only when ≥ 2 real points */}
+        {layers.trajectory && polylinePath.length >= 2 && (
+          <Polyline
+            positions={polylinePath}
+            color="#38BDF8"
+            weight={3}
+            opacity={0.9}
           />
-        ))}
+        )}
 
-        {layers.incidents && incidents.map(inc => (
-          <Marker key={inc.id} position={[inc.lat, inc.lng]} icon={incidentIcon}>
-            <Popup className="incident-popup">
-              <h4>INCIDENT</h4>
-              <p className="type">{inc.type}</p>
-              <div className="meta">
-                <span>Severity: {inc.severity}</span>
-                <span>Time: {inc.time}</span>
+        {/* Camera sighting markers — one per trajectory point */}
+        {layers.trajectory && trajectoryPoints.map((pt, idx) => (
+          <Marker
+            key={`cam-${idx}`}
+            position={[pt.lat, pt.lng]}
+            icon={getIcon(idx, trajectoryPoints.length)}
+          >
+            <Popup className="traj-popup">
+              <div className="traj-popup-title">{getSightingLabel(idx, trajectoryPoints.length)}</div>
+              <div className="traj-popup-row">
+                <span className="traj-popup-key">Camera</span>
+                <span className="traj-popup-val">{pt.camera_id || '—'}</span>
               </div>
-              <p className="desc">{inc.description}</p>
+              <div className="traj-popup-row">
+                <span className="traj-popup-key">Sequence</span>
+                <span className="traj-popup-val">{pt.sequence ?? '—'}</span>
+              </div>
+              <div className="traj-popup-row">
+                <span className="traj-popup-key">Time</span>
+                <span className="traj-popup-val">{formatTs(pt.timestamp)}</span>
+              </div>
+              {pt.dwell_time != null && (
+                <div className="traj-popup-row">
+                  <span className="traj-popup-key">Dwell</span>
+                  <span className="traj-popup-val">{pt.dwell_time}s</span>
+                </div>
+              )}
             </Popup>
           </Marker>
         ))}
 
-        {layers.routes && selectedVehicle && routes[selectedVehicle.id] && (
-          <Polyline 
-            positions={routes[selectedVehicle.id]} 
-            color="rgba(56, 189, 248, 0.4)" 
-            weight={3} 
-            dashArray="5, 10" 
-          />
-        )}
-
-        {layers.trails && vehicles.map(v => {
-          // Subtle trail based on previous route points (simulated)
-          const vRoute = routes[v.id];
-          if (!vRoute) return null;
-          const isSelected = selectedVehicle?.id === v.id;
-          const trailColor = isSelected ? '#38BDF8' : 'rgba(148, 163, 184, 0.3)';
-          const weight = isSelected ? 3 : 2;
-          
-          const pastPoints = vRoute.slice(0, v.routeIndex + 1);
-          pastPoints.push([v.lat, v.lng]);
-          
-          return <Polyline key={`trail-${v.id}`} positions={pastPoints} color={trailColor} weight={weight} />;
-        })}
-
-        {layers.vehicles && vehicles.map(v => (
-          <VehicleMarker 
-            key={v.id} 
-            vehicle={v} 
-            isSelected={selectedVehicle?.id === v.id}
-            onClick={() => onSelectVehicle(v.id)}
-          />
-        ))}
-
       </MapContainer>
 
-      <MapControls 
-        mapRef={mapRef} 
-        layers={layers} 
-        setLayers={setLayers} 
-        isFollowing={isFollowing}
-        setIsFollowing={setIsFollowing}
-        hasSelectedVehicle={!!selectedVehicle}
+      {/* Overlay when a vehicle is selected but has no trajectory */}
+      {selectedVehicleId && !hasTrajectory && (
+        <div className="map-no-trajectory">
+          No trajectory data available for this vehicle.
+        </div>
+      )}
+
+      {/* No vehicle selected hint */}
+      {!selectedVehicleId && (
+        <div className="map-select-hint">
+          Select a vehicle from the sidebar to view its trajectory.
+        </div>
+      )}
+
+      <MapControls
+        mapRef={mapRef}
+        layers={layers}
+        setLayers={setLayers}
       />
       <MapLegend />
     </div>

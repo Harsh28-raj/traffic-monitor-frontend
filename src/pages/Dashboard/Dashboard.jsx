@@ -2,60 +2,136 @@ import React, { useEffect, useState } from 'react';
 import { Camera, Car, Bell, Activity, AlertTriangle } from 'lucide-react';
 import StatCard from '../../components/StatCard/StatCard';
 import CameraVideoPlaceholder from '../../components/CameraVideoPlaceholder/CameraVideoPlaceholder';
-import { getDashboardStats, getCameras, getLiveDetections } from '../../services/mockApi';
-import { MockWebSocket } from '../../services/websocket';
+import { getVehicles } from '../../api/vehicles';
+import { getCameras } from '../../api/cameras';
+import { getAlerts } from '../../api/alerts';
+import { getTrafficAnalytics, getCameraAnalytics } from '../../api/analytics';
+import DEMO_CAMERAS from '../../config/demoCameras';
 import './Dashboard.css';
 
 const Dashboard = () => {
-  const [stats, setStats] = useState(null);
+  const [vehicles, setVehicles] = useState([]);
   const [cameras, setCameras] = useState([]);
+  const [alerts, setAlerts] = useState([]);
+  const [trafficAnalytics, setTrafficAnalytics] = useState(null);
+  const [cameraAnalytics, setCameraAnalytics] = useState(null);
   const [detections, setDetections] = useState({});
-  const [loading, setLoading] = useState(true);
+  const [vehicleState, setVehicleState] = useState({ loading: true, error: null });
+  const [cameraState, setCameraState] = useState({ loading: true, error: null });
+  const [alertState, setAlertState] = useState({ loading: true, error: null });
+  const [trafficState, setTrafficState] = useState({ loading: true, error: null });
+  const [cameraAnalyticsState, setCameraAnalyticsState] = useState({ loading: true, error: null });
+
+  const buildDetectionMap = (cameraList) => {
+    return cameraList.reduce((map, camera) => {
+      const cameraDetections = Array.isArray(camera.detections) ? camera.detections : [];
+      if (cameraDetections.length > 0) {
+        map[camera.id] = cameraDetections;
+      }
+      return map;
+    }, {});
+  };
 
   useEffect(() => {
-    const loadData = async () => {
+    const loadVehicles = async () => {
       try {
-        const [statsData, camerasData, initDetections] = await Promise.all([
-          getDashboardStats(),
-          getCameras(),
-          getLiveDetections()
-        ]);
-        setStats(statsData);
-        setCameras(camerasData);
+        const response = await getVehicles();
+        const vehicleList = Array.isArray(response) ? response : response?.vehicles || [];
+        setVehicles(vehicleList);
+      } catch (error) {
+        setVehicleState({ loading: false, error });
+        return;
+      }
 
-        const detMap = {};
-        initDetections.forEach(d => { detMap[d.cameraId] = [d]; });
-        setDetections(detMap);
-      } catch (err) {
-        console.error("Failed to load dashboard data", err);
-      } finally {
-        setLoading(false);
+      setVehicleState({ loading: false, error: null });
+    };
+
+    const loadCameras = async () => {
+      try {
+        const response = await getCameras();
+        const cameraList = Array.isArray(response) ? response : response?.cameras || [];
+        setCameras(cameraList);
+        setDetections(buildDetectionMap(cameraList));
+      } catch (error) {
+        setCameraState({ loading: false, error });
+        return;
+      }
+
+      setCameraState({ loading: false, error: null });
+    };
+
+    const loadAlerts = async () => {
+      try {
+        const response = await getAlerts();
+        const alertList = Array.isArray(response) ? response : response?.alerts || [];
+        setAlerts(alertList);
+        setAlertState({ loading: false, error: null });
+      } catch (error) {
+        setAlerts([]);
+        setAlertState({ loading: false, error });
       }
     };
-    loadData();
 
-    // Setup websocket
-    const ws = new MockWebSocket('ws://backend/v1/realtime');
-    ws.on('message', (event) => {
-      setDetections(prev => ({
-        ...prev,
-        [event.cameraId]: [event] // Keep only latest for simplicity on dashboard
-      }));
-    });
+    const loadTrafficAnalytics = async () => {
+      try {
+        const response = await getTrafficAnalytics();
+        setTrafficAnalytics(response || null);
+        setTrafficState({ loading: false, error: null });
+      } catch (error) {
+        setTrafficAnalytics(null);
+        setTrafficState({ loading: false, error });
+      }
+    };
 
-    return () => ws.close();
+    const loadCameraAnalytics = async () => {
+      try {
+        const response = await getCameraAnalytics();
+        setCameraAnalytics(response || null);
+        setCameraAnalyticsState({ loading: false, error: null });
+      } catch (error) {
+        setCameraAnalytics(null);
+        setCameraAnalyticsState({ loading: false, error });
+      }
+    };
+
+    loadVehicles();
+    loadCameras();
+    loadAlerts();
+    loadTrafficAnalytics();
+    loadCameraAnalytics();
   }, []);
 
-  if (loading) {
+  const vehiclesLoading = vehicleState.loading;
+  const camerasLoading = cameraState.loading;
+  const alertsLoading = alertState.loading;
+  const trafficLoading = trafficState.loading;
+  const cameraAnalyticsLoading = cameraAnalyticsState.loading;
+
+  if (vehiclesLoading && camerasLoading && alertsLoading && trafficLoading && cameraAnalyticsLoading) {
     return <div className="loading-state">Loading traffic intelligence...</div>;
   }
 
+  const cameraCount = cameras.length;
+  const vehicleCount = vehicles.length;
+  const alertsUnavailable = !!alertState.error;
+  const trafficUnavailable = !!trafficState.error;
+  const cameraAnalyticsUnavailable = !!cameraAnalyticsState.error;
+  const trafficVehicleTotal = trafficAnalytics?.total_vehicles;
+
+  // Camera analytics derived values
+  const camerasObj = cameraAnalytics?.cameras || {};
+  const cameraAnalyticsGroups = Object.keys(camerasObj).length;
+  const topCamera = Object.entries(camerasObj).reduce(
+    (best, [id, count]) => (count > (best?.count ?? -1) ? { id, count } : best),
+    null
+  );
+
   const statConfig = [
-    { title: "Active Cameras", value: `${stats.activeCameras} / ${stats.totalCameras}`, icon: Camera, colorClass: "primary", trend: 2, trendLabel: "vs yesterday" },
-    { title: "Vehicles Detected", value: stats.vehiclesDetectedToday.toLocaleString(), icon: Car, colorClass: "secondary", trend: 12, trendLabel: "vs average" },
-    { title: "Active Alerts", value: stats.activeAlerts < 10 ? `0${stats.activeAlerts}` : stats.activeAlerts, icon: Bell, colorClass: "danger", trend: -1, trendLabel: "resolved" },
-    { title: "Avg Speed (km/h)", value: stats.avgSpeed, icon: Activity, colorClass: "success", trend: -4, trendLabel: "traffic flow" },
-    { title: "Congested Zones", value: stats.congestedZones < 10 ? `0${stats.congestedZones}` : stats.congestedZones, icon: AlertTriangle, colorClass: "warning", trend: 0, trendLabel: "stable" }
+    { title: 'Vehicles Returned', value: vehicleState.error ? 'Unavailable' : vehicleCount.toLocaleString(), icon: Car, colorClass: 'secondary', trend: 0, trendLabel: vehicleState.error ? 'backend error' : 'backend count' },
+    { title: 'Cameras Returned', value: cameraCount.toLocaleString(), icon: Camera, colorClass: 'primary', trend: 0, trendLabel: 'backend count' },
+    { title: 'Alerts', value: alertsUnavailable ? 'Unavailable' : alerts.length.toLocaleString(), icon: Bell, colorClass: 'danger', trend: 0, trendLabel: alertsUnavailable ? 'backend 500' : 'backend count' },
+    { title: 'Total Vehicles Detected', value: trafficUnavailable ? 'Unavailable' : (trafficVehicleTotal != null ? trafficVehicleTotal.toLocaleString() : '—'), icon: Activity, colorClass: 'warning', trend: 0, trendLabel: trafficUnavailable ? 'analytics error' : 'from /analytics/traffic' },
+    { title: 'Cameras Analyzed', value: cameraAnalyticsUnavailable ? 'Unavailable' : cameraAnalyticsGroups.toLocaleString(), icon: AlertTriangle, colorClass: 'warning', trend: 0, trendLabel: cameraAnalyticsUnavailable ? 'analytics error' : 'from /analytics/cameras' }
   ];
 
   return (
@@ -78,14 +154,15 @@ const Dashboard = () => {
             <span className="live-indicator"><span className="pulse-dot"></span> LIVE</span>
           </div>
           <div className="camera-grid">
-            {cameras.slice(0, 4).map(cam => (
-              <CameraVideoPlaceholder 
-                key={cam.id}
-                cameraId={cam.id}
-                status={cam.status}
-                location={cam.name}
-                detections={detections[cam.id] || []}
-                isLive={cam.status === 'online'}
+            {DEMO_CAMERAS.map(cam => (
+              <CameraVideoPlaceholder
+                key={cam.cameraId}
+                cameraId={cam.cameraId}
+                location={cam.displayName}
+                status="online"
+                isDemo={true}
+                videoSrc={cam.videoSrc}
+                detections={[]}
               />
             ))}
           </div>
@@ -95,44 +172,85 @@ const Dashboard = () => {
           <div className="section-header">
             <h3>Recent Alerts</h3>
           </div>
-          <div className="alert-mini-list">
-             {/* We can fetch alerts later, using a simple placeholder list for now to match layout */}
-             <div className="alert-mini-card danger">
-               <div className="alert-mini-icon"><AlertTriangle size={16} /></div>
-               <div className="alert-mini-content">
-                 <h4>HR26BB1234</h4>
-                 <p>Blacklisted Vehicle • CAM-05</p>
-               </div>
-               <div className="alert-mini-time">2m ago</div>
-             </div>
-             <div className="alert-mini-card warning">
-               <div className="alert-mini-icon"><Bell size={16} /></div>
-               <div className="alert-mini-content">
-                 <h4>DL1CA9876</h4>
-                 <p>Speeding • CAM-02</p>
-               </div>
-               <div className="alert-mini-time">5m ago</div>
-             </div>
-          </div>
+          {alertsLoading ? (
+            <div className="loading-state">Loading alerts...</div>
+          ) : alertsUnavailable ? (
+            <div className="empty-report">
+              <Bell size={48} className="muted-icon" />
+              <h3>Alerts Temporarily Unavailable</h3>
+              <p>The alerts endpoint returned an error and the dashboard is waiting for backend recovery.</p>
+            </div>
+          ) : alerts.length === 0 ? (
+            <div className="empty-report">
+              <Bell size={48} className="muted-icon" />
+              <h3>No Alerts Returned</h3>
+              <p>The backend returned an empty alerts list.</p>
+            </div>
+          ) : (
+            <div className="alert-mini-list">
+              {alerts.slice(0, 2).map(alert => (
+                <div key={alert.id} className={`alert-mini-card ${alert.severity?.toLowerCase() === 'high' || alert.severity?.toLowerCase() === 'critical' ? 'danger' : 'warning'}`}>
+                  <div className="alert-mini-icon"><AlertTriangle size={16} /></div>
+                  <div className="alert-mini-content">
+                    <h4>{alert.vehicle_id || alert.id}</h4>
+                    <p>{alert.type} • {alert.camera_id}</p>
+                  </div>
+                  <div className="alert-mini-time">
+                    {alert.created_at ? new Date(alert.created_at).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }) : '—'}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
 
           <div className="section-header" style={{marginTop: '24px'}}>
-            <h3>Traffic Density</h3>
+            <h3>Traffic Analytics</h3>
           </div>
-          <div className="density-mini-chart">
-            {/* Simple CSS bars to simulate a chart in the sidebar before Recharts is used in Analytics page */}
-            <div className="density-bar-row">
-              <span>Connaught Place</span>
-              <div className="bar-track"><div className="bar-fill" style={{width: '85%'}}></div></div>
+          {trafficLoading ? (
+            <div className="loading-state">Loading analytics...</div>
+          ) : trafficUnavailable ? (
+            <div className="empty-report">
+              <Activity size={48} className="muted-icon" />
+              <h3>Traffic Analytics Temporarily Unavailable</h3>
+              <p>The traffic analytics endpoint returned an error.</p>
             </div>
-            <div className="density-bar-row">
-              <span>Lajpat Nagar</span>
-              <div className="bar-track"><div className="bar-fill" style={{width: '70%'}}></div></div>
+          ) : (
+            <div className="analytics-mini-card">
+              <div className="analytics-mini-row">
+                <span className="analytics-mini-label">Total Vehicles Detected</span>
+                <span className="analytics-mini-value">{trafficVehicleTotal ?? 0}</span>
+              </div>
             </div>
-            <div className="density-bar-row">
-              <span>Hauz Khas</span>
-              <div className="bar-track"><div className="bar-fill" style={{width: '50%'}}></div></div>
-            </div>
+          )}
+
+          <div className="section-header" style={{marginTop: '24px'}}>
+            <h3>Camera Analytics</h3>
           </div>
+          {cameraAnalyticsLoading ? (
+            <div className="loading-state">Loading camera analytics...</div>
+          ) : cameraAnalyticsUnavailable ? (
+            <div className="empty-report">
+              <AlertTriangle size={48} className="muted-icon" />
+              <h3>Camera Analytics Temporarily Unavailable</h3>
+              <p>The camera analytics endpoint returned an error.</p>
+            </div>
+          ) : (
+            <div className="analytics-mini-card">
+              <div className="analytics-mini-row">
+                <span className="analytics-mini-label">Cameras Reporting</span>
+                <span className="analytics-mini-value">{cameraAnalyticsGroups}</span>
+              </div>
+              {topCamera && (
+                <div className="analytics-mini-row top-camera-row">
+                  <span className="analytics-mini-label">Top Camera</span>
+                  <span className="analytics-mini-value top-camera-value">
+                    {topCamera.id}
+                    <span className="top-camera-count">{topCamera.count} vehicles</span>
+                  </span>
+                </div>
+              )}
+            </div>
+          )}
         </section>
       </div>
     </div>

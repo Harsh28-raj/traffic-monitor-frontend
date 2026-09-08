@@ -1,6 +1,6 @@
 import React from 'react';
 import { NavLink } from 'react-router-dom';
-import { LayoutDashboard, Video, Map, BarChart3, Bell, ShieldAlert, FileText, MessageSquare, ShieldCheck } from 'lucide-react';
+import { LayoutDashboard, Video, Map, BarChart3, Bell, ShieldAlert, FileText, MessageSquare, ShieldCheck, ScanLine } from 'lucide-react';
 import './Sidebar.css';
 
 const Sidebar = ({ isOpen, onMouseEnter, onMouseLeave }) => {
@@ -50,6 +50,10 @@ const Sidebar = ({ isOpen, onMouseEnter, onMouseLeave }) => {
         <NavLink to="/chat" className={({isActive}) => isActive ? "nav-item active" : "nav-item"}>
           <MessageSquare size={20} />
           <span>AI Query</span>
+        </NavLink>
+        <NavLink to="/video" className={({isActive}) => isActive ? "nav-item active" : "nav-item"}>
+          <ScanLine size={20} />
+          <span>Video Analysis</span>
         </NavLink>
       </nav>
 
