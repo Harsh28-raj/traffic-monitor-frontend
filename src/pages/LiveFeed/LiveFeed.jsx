@@ -4,6 +4,7 @@ import { LayoutGrid, Maximize, RefreshCw } from 'lucide-react';
 import CameraVideoPlaceholder from '../../components/CameraVideoPlaceholder/CameraVideoPlaceholder';
 import { getCameras } from '../../api/cameras';
 import { processVideo, getVideoProcessingJob } from '../../api/ml';
+import { describeApiError } from '../../api/client';
 import DEMO_CAMERAS from '../../config/demoCameras';
 import './LiveFeed.css';
 
@@ -163,9 +164,7 @@ const LiveFeed = () => {
       // Begin polling — never auto-resubmit on video loop
       startPolling(cameraId, res.job_id);
     } catch (err) {
-      const msg = err?.data?.detail
-        ? String(err.data.detail)
-        : (err.message || 'Upload failed. Check backend connectivity.');
+      const msg = describeApiError(err, err?.message || 'Upload failed. Check backend connectivity.');
       updateJob(cameraId, { phase: 'failed', error: msg });
     }
   }, [stopPolling, updateJob, startPolling]);

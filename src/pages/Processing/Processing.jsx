@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { request } from '../../api/client';
+import { describeApiError, request } from '../../api/client';
 import './Processing.css';
 
 export default function Processing() {
@@ -31,7 +31,7 @@ export default function Processing() {
     try {
       await request(`/api/v1/ml/jobs/${encodeURIComponent(job.job_id)}/cancel`, { method: 'POST' });
       setRefresh(value => value + 1);
-    } catch (err) { setError(typeof err.data?.detail === 'string' ? err.data.detail : 'Cancellation failed. Refresh to check the job.'); }
+    } catch (err) { setError(describeApiError(err, 'Cancellation failed. Refresh to check the job.')); }
     finally { setBusy(''); }
   }
   async function retry(job) {
@@ -39,7 +39,7 @@ export default function Processing() {
     try {
       await request(`/api/v1/ml/jobs/${encodeURIComponent(job.job_id)}/retry`, { method: 'POST' });
       setRefresh(value => value + 1);
-    } catch (err) { setError(typeof err.data?.detail === 'string' ? err.data.detail : 'Retry failed.'); }
+    } catch (err) { setError(describeApiError(err, 'Retry failed.')); }
     finally { setBusy(''); }
   }
   async function discardInput(job) {
@@ -47,7 +47,7 @@ export default function Processing() {
     try {
       await request(`/api/v1/ml/jobs/${encodeURIComponent(job.job_id)}/discard-input`, { method: 'POST' });
       setRefresh(value => value + 1);
-    } catch (err) { setError(typeof err.data?.detail === 'string' ? err.data.detail : 'Input removal failed.'); }
+    } catch (err) { setError(describeApiError(err, 'Input removal failed.')); }
     finally { setBusy(''); }
   }
   return <section className="processing-page">

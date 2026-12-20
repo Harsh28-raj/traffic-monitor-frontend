@@ -6,6 +6,7 @@ import {
   AlertTriangle, Hash, Eye, BarChart2, Cpu,
 } from 'lucide-react';
 import { processVideo, getVideoProcessingJob } from '../../api/ml';
+import { describeApiError } from '../../api/client';
 import './VideoAnalysis.css';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
@@ -345,11 +346,7 @@ const VideoAnalysis = () => {
       setPhase('processing');
       startPolling(res.job_id);
     } catch (err) {
-      setUploadError(
-        err?.data?.detail
-          ? String(err.data.detail)
-          : 'Upload failed. Check file format and backend connectivity.'
-      );
+      setUploadError(describeApiError(err, 'Upload failed. Check file format and backend connectivity.'));
       setPhase('idle');
     }
   };

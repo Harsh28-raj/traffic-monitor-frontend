@@ -75,15 +75,25 @@ test('network failures and proxy 502/503/504 get friendly retryable messages', a
   }
 });
 
-test('503 from ML endpoints means ML is disabled and is not retried', async () => {
+test('ML-disabled 503s are recognised; other ML 503 details are shown as-is', async () => {
   mockFetch(() => json(503, { detail: 'Pipeline not initialized' }));
   const error = await request('/api/v1/ml/analyze-image', { method: 'POST' }).catch(err => err);
   assert.equal(error.kind, 'ml-disabled');
   assert.equal(isRetryableError(error), false);
   assert.equal(describeApiError(error), ML_DISABLED_MESSAGE);
+  mockFetch(() => json(503, { detail: 'Video processing is disabled on this deployment' }));
+  assert.equal((await request('/api/v1/ml/jobs/j/retry', { method: 'POST' }).catch(err => err)).kind, 'ml-disabled');
+  mockFetch(() => json(503, { detail: 'Queue full; retry later' }));
+  const busy = await request('/api/v1/ml/process-video', { method: 'POST' }).catch(err => err);
+  assert.equal(busy.kind, 'http');
+  assert.equal(describeApiError(busy), 'Queue full; retry later');
+  mockFetch(() => new Response('', { status: 503 }));
+  assert.equal((await request('/api/v1/ml/jobs').catch(err => err)).kind, 'unavailable');
 });
 
 test('401 outside auth endpoints signals session expiry; backend detail is surfaced', async () => {
+  mockFetch(() => json(200, {}));
+  await request('/api/v1/health-check'); // reset reachability left by earlier tests
   events.length = 0;
   mockFetch(() => json(401, { detail: 'Not authenticated' }));
   const error = await request('/api/v1/cameras').catch(err => err);

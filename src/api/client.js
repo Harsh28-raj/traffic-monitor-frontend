@@ -23,8 +23,17 @@ const MESSAGES = {
   "ml-disabled": ML_DISABLED_MESSAGE,
 };
 
-function classifyStatus(status, endpoint) {
-  if (status === 503 && endpoint.startsWith(ML_ENDPOINT_PREFIX)) return "ml-disabled";
+// The backend answers ML endpoints with 503 "Pipeline not initialized" (or
+// "... disabled on this deployment") when started with ML_ENABLED=false. Other
+// 503 details there (queue full, database not ready) are shown as-is.
+const ML_DISABLED_DETAIL = /pipeline not initialized|disabled/i;
+
+function classifyStatus(status, endpoint, data) {
+  if (status === 503 && endpoint.startsWith(ML_ENDPOINT_PREFIX)) {
+    const detail = typeof data?.detail === "string" ? data.detail : "";
+    if (ML_DISABLED_DETAIL.test(detail)) return "ml-disabled";
+    if (detail) return "http";
+  }
   if (GATEWAY_STATUSES.has(status)) return "unavailable";
   return "http";
 }
@@ -69,7 +78,7 @@ export function describeApiError(error, fallback = "Request failed. Please try a
  *   plus `timeoutMs` (default DEFAULT_TIMEOUT_MS; 0 disables it — used for uploads).
  * @returns {Promise<any>} Parsed JSON response or throws on error.
  *   Errors carry `status`, `data` and `kind`: 'timeout' | 'network' |
- *   'unavailable' (502/503/504) | 'ml-disabled' (503 from /api/v1/ml/*) | 'http'.
+ *   'unavailable' (502/503/504) | 'ml-disabled' (ML disabled on the backend) | 'http'.
  */
 export async function request(endpoint, options = {}) {
   const url = `${API_BASE_URL}${endpoint}`;
@@ -137,7 +146,7 @@ export async function request(endpoint, options = {}) {
   }
 
   if (!response.ok) {
-    const kind = classifyStatus(response.status, endpoint);
+    const kind = classifyStatus(response.status, endpoint, data);
     setServerReachable(kind !== "unavailable");
     if (response.status === 401 && !endpoint.startsWith('/api/v1/auth/')) {
       window.dispatchEvent(new Event('anpr:session-expired'));
