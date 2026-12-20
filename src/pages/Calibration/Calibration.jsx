@@ -33,7 +33,6 @@ export default function Calibration() {
   useEffect(() => {
     if (!camera) return;
     let active = true;
-    setLoadedCamera(null); setImage(null); setPoints([]); setMessage(''); setError('');
     Promise.all([request(`/api/v1/cameras/${encodeURIComponent(camera)}/calibration`),
       request(`/api/v1/analytics/line-crossings?camera=${encodeURIComponent(camera)}`)])
       .then(([saved, traffic]) => {
@@ -41,6 +40,12 @@ export default function Calibration() {
       }).catch(() => { if (active) setError('Unable to load camera calibration.'); });
     return () => { active = false; };
   }, [camera]);
+  // Switching camera discards the previous camera's working state; done in the
+  // event handler rather than the load effect to avoid an extra render pass.
+  function selectCamera(next) {
+    setLoadedCamera(null); setImage(null); setPoints([]); setMessage(''); setError('');
+    setCamera(next);
+  }
   useEffect(() => () => { if (image) URL.revokeObjectURL(image); }, [image]);
 
   function chooseImage(event) {
@@ -84,7 +89,7 @@ export default function Calibration() {
     <p>Use a still frame from this camera with the same crop and orientation as its videos. Reference images stay in this browser.</p>
     <p>Regions filter vehicle centers. Counting lines record finite-line crossings with jitter suppression; they do not measure speed.</p>
     <div className="calibration-controls">
-      <label>Camera<select aria-label="Calibration camera" value={camera} disabled={busy} onChange={e => setCamera(e.target.value)}>
+      <label>Camera<select aria-label="Calibration camera" value={camera} disabled={busy} onChange={e => selectCamera(e.target.value)}>
         <option value="">Select camera</option>{cameras.map(row => <option key={row.id} value={row.camera_id}>{row.camera_id} · {row.name}</option>)}
       </select></label>
       <label>Reference frame<input key={camera} aria-label="Reference frame" type="file" accept="image/*" disabled={loadedCamera !== camera} onChange={chooseImage} /></label>

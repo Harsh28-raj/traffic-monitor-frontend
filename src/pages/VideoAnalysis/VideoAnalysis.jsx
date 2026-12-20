@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
   Upload, Film, Camera, Play, RefreshCw, ChevronDown,
-  ChevronRight, CheckCircle2, XCircle, Loader2, Clock,
+  ChevronRight, CheckCircle2, XCircle, Loader2,
   AlertTriangle, Hash, Eye, BarChart2, Cpu,
 } from 'lucide-react';
 import { processVideo, getVideoProcessingJob } from '../../api/ml';
@@ -305,13 +305,18 @@ const VideoAnalysis = () => {
     }, POLL_INTERVAL_MS);
   }, [stopPolling]);
 
+  // When the ?job= URL parameter changes while mounted, switch to that job
+  // during render (initial state already covers the first render).
+  const [trackedJob, setTrackedJob] = useState(requestedJob);
+  if (trackedJob !== requestedJob) {
+    setTrackedJob(requestedJob);
+    const saved = requestedJob || localStorage.getItem('anpr:last-video-job');
+    if (saved) { setJobId(saved); setPhase('processing'); }
+  }
+
   useEffect(() => {
     const saved = requestedJob || localStorage.getItem('anpr:last-video-job');
-    if (saved) {
-      setJobId(saved);
-      setPhase('processing');
-      startPolling(saved);
-    }
+    if (saved) startPolling(saved);
     return stopPolling;
   }, [startPolling, stopPolling, requestedJob]);
 

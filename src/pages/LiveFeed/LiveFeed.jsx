@@ -49,24 +49,24 @@ const LiveFeed = () => {
 
   // ── Load camera list ─────────────────────────────────────────
 
-  const loadCameras = useCallback(async () => {
+  // Fetch only: state updates happen in promise callbacks, so the mount
+  // effect can call it directly (camLoading already starts as true).
+  const fetchCameras = useCallback(() => getCameras()
+    .then(data => { setCameras(Array.isArray(data) ? data : data?.cameras || []); setCamError(null); })
+    .catch(() => setCamError('Failed to load camera list from backend.'))
+    .finally(() => setCamLoading(false)), []);
+
+  const loadCameras = useCallback(() => {
     setCamLoading(true);
     setCamError(null);
-    try {
-      const data = await getCameras();
-      setCameras(Array.isArray(data) ? data : data?.cameras || []);
-    } catch {
-      setCamError('Failed to load camera list from backend.');
-    } finally {
-      setCamLoading(false);
-    }
-  }, []);
+    return fetchCameras();
+  }, [fetchCameras]);
 
   useEffect(() => {
-    loadCameras();
+    fetchCameras();
     const iv = setInterval(loadCameras, 30000);
     return () => clearInterval(iv);
-  }, [loadCameras]);
+  }, [fetchCameras, loadCameras]);
 
   // ── Per-camera state updater ─────────────────────────────────
 

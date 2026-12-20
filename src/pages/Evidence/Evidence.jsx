@@ -24,7 +24,6 @@ export default function Evidence() {
     Object.entries(filters).forEach(([key, value]) => {
       if (value) params.set(key, ['start', 'end'].includes(key) ? new Date(value).toISOString() : value);
     });
-    setLoading(true);
     request(`/api/v1/evidence?${params}`).then(result => { if (active) { setData(result); setError(''); } })
       .catch(err => { if (active) setError(typeof err.data?.detail === 'string' ? err.data.detail : 'Unable to load evidence.'); })
       .finally(() => { if (active) setLoading(false); });
@@ -40,7 +39,7 @@ export default function Evidence() {
   return <section className="evidence-page">
     <h1>Vehicle evidence search</h1>
     <p>Search recorded detections and compare source images. Verified plates are reviewed readings.</p>
-    <form className="evidence-filters" onSubmit={event => { event.preventDefault(); setSkip(0); setFilters({ ...form }); setJourney(null); }}>
+    <form className="evidence-filters" onSubmit={event => { event.preventDefault(); setLoading(true); setSkip(0); setFilters({ ...form }); setJourney(null); }}>
       {[['plate', 'Plate'], ['camera', 'Camera ID'], ['vehicle_type', 'Vehicle type'], ['start', 'From'], ['end', 'To']].map(([key, label]) =>
         <label key={key}>{label}<input aria-label={label} type={['start', 'end'].includes(key) ? 'datetime-local' : 'text'}
           maxLength={key === 'camera' ? 100 : 40} value={form[key]} onChange={event => setForm({ ...form, [key]: event.target.value })} /></label>)}
@@ -63,8 +62,8 @@ export default function Evidence() {
         <Link to={`/ocr-review?camera=${encodeURIComponent(item.camera_id)}`}>Open review queue</Link>
         {item.verified_plate && item.review_status === 'verified' && <button disabled={journeyBusy} onClick={() => showJourney(item.verified_plate, item.source)}>Verified sightings for {item.verified_plate}</button>}
       </article>)}</div>
-      <div className="evidence-actions"><button disabled={!skip} onClick={() => setSkip(Math.max(0, skip - 20))}>Previous</button>
-        <span>Page {Math.floor(skip / 20) + 1}</span><button disabled={skip + 20 >= data.total} onClick={() => setSkip(skip + 20)}>Next</button></div>
+      <div className="evidence-actions"><button disabled={!skip} onClick={() => { setLoading(true); setSkip(Math.max(0, skip - 20)); }}>Previous</button>
+        <span>Page {Math.floor(skip / 20) + 1}</span><button disabled={skip + 20 >= data.total} onClick={() => { setLoading(true); setSkip(skip + 20); }}>Next</button></div>
     </>}
     {journey && <section className="evidence-journey">
       <h2>Verified sightings: {journey.plate} · {journey.source}</h2><p>{journey.basis}</p>

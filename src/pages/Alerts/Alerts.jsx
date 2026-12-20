@@ -113,7 +113,9 @@ const SkeletonRow = () => (
 
 const DetailsDrawer = ({ alertId, listAlert, onClose, onResolved }) => {
   const [detail, setDetail]       = useState(listAlert);
-  const [fetching, setFetching]   = useState(false);
+  // The drawer is keyed by alertId, so each alert gets fresh state and the
+  // fetch below starts in the loading state without a synchronous reset.
+  const [fetching, setFetching]   = useState(Boolean(alertId));
   const [notFound, setNotFound]   = useState(false);
   const [resolving, setResolving] = useState(false);
   const [resolveMsg, setResolveMsg] = useState(null);
@@ -134,10 +136,6 @@ const DetailsDrawer = ({ alertId, listAlert, onClose, onResolved }) => {
   // Fetch fresh detail after opening
   useEffect(() => {
     if (!alertId) return;
-    setFetching(true);
-    setNotFound(false);
-    setResolveMsg(null);
-    setHistory(null);
     Promise.all([getAlert(alertId), request('/api/v1/auth/me')])
       .then(([d, account]) => { setDetail(d); setUser(account); })
       .catch(err => { if (err?.status === 404) setNotFound(true); })
@@ -419,26 +417,31 @@ const Alerts = () => {
 
   // ── Load first page ──────────────────────────────────────────────────────
 
-  const loadInitial = useCallback(async () => {
-    setLoading(true);
-    setApiError(null);
+  // Fetch only: state updates happen in promise callbacks, so the mount effect
+  // can call it directly (loading already starts as true).
+  const fetchInitial = useCallback(() => {
     skipRef.current = 0;
-    try {
-      const data = await getAlerts({ skip: 0, limit: PAGE_LIMIT });
-      const arr  = Array.isArray(data) ? data : [];
-      // Sort newest first
-      arr.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
-      setAlerts(arr);
-      setHasMore(arr.length === PAGE_LIMIT);
-      skipRef.current = arr.length;
-    } catch {
-      setApiError('Failed to load alerts. Check backend connectivity.');
-    } finally {
-      setLoading(false);
-    }
+    return getAlerts({ skip: 0, limit: PAGE_LIMIT })
+      .then(data => {
+        const arr  = Array.isArray(data) ? data : [];
+        // Sort newest first
+        arr.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+        setAlerts(arr);
+        setHasMore(arr.length === PAGE_LIMIT);
+        setApiError(null);
+        skipRef.current = arr.length;
+      })
+      .catch(() => setApiError('Failed to load alerts. Check backend connectivity.'))
+      .finally(() => setLoading(false));
   }, []);
 
-  useEffect(() => { loadInitial(); }, [loadInitial]);
+  const loadInitial = useCallback(() => {
+    setLoading(true);
+    setApiError(null);
+    return fetchInitial();
+  }, [fetchInitial]);
+
+  useEffect(() => { fetchInitial(); }, [fetchInitial]);
 
   // ── Load more ────────────────────────────────────────────────────────────
 
@@ -686,6 +689,7 @@ const Alerts = () => {
       {/* Details drawer */}
       {drawerAlertId && (
         <DetailsDrawer
+          key={drawerAlertId}
           alertId={drawerAlertId}
           listAlert={drawerListAlert}
           onClose={() => { setDrawerAlertId(null); setDrawerListAlert(null); }}

@@ -139,7 +139,6 @@ const CameraVideoPlaceholder = ({
   cameraId,
   status    = 'online',
   location,
-  detections = [],
   isDemo    = false,    // true → local demo video, label as "Demo Feed"
   videoSrc  = null,
   hideDetails = false,

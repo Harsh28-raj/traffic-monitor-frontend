@@ -87,19 +87,24 @@ export default function OcrReview() {
   const [skip, setSkip] = useState(0);
   const [data, setData] = useState({ items: [], total: 0 });
   const [user, setUser] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
   const [refresh, setRefresh] = useState(0);
   const reload = useCallback(() => setRefresh(value => value + 1), []);
+  // Loading/error are derived from which query last settled, so changing any
+  // query input shows the loading state without a synchronous reset in the effect.
+  const queryKey = JSON.stringify([status, skip, refresh, camera]);
+  const [settled, setSettled] = useState({ key: null, error: '' });
+  const loading = settled.key !== queryKey;
+  const error = loading ? '' : settled.error;
 
   useEffect(() => {
     let active = true;
-    setLoading(true); setError('');
+    const key = JSON.stringify([status, skip, refresh, camera]);
     Promise.all([request(`/api/v1/reviews?status=${status}&skip=${skip}&limit=${PAGE_SIZE}${camera ? `&camera=${encodeURIComponent(camera)}` : ''}`),
       request('/api/v1/auth/me')])
-      .then(([result, account]) => { if (active) { setData(result); setUser(account); } })
-      .catch(err => { if (active) setError(errorMessage(err)); })
-      .finally(() => { if (active) setLoading(false); });
+      .then(([result, account]) => {
+        if (active) { setData(result); setUser(account); setSettled({ key, error: '' }); }
+      })
+      .catch(err => { if (active) setSettled({ key, error: errorMessage(err) }); });
     return () => { active = false; };
   }, [status, skip, refresh, camera]);
 

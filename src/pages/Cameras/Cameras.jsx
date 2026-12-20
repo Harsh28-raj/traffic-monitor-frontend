@@ -13,22 +13,22 @@ const Cameras = () => {
   const [probes, setProbes] = useState({});
   const [checking, setChecking] = useState({});
 
-  const fetchCameras = async () => {
+  // Loads cameras without touching loading state synchronously, so it can run
+  // from the mount effect; the initial state already starts in loading mode.
+  const loadCameras = () => getCameras()
+    // Backend returns a plain array
+    .then(data => { setCameras(Array.isArray(data) ? data : data?.cameras || []); setError(null); })
+    .catch(() => setError('Failed to load camera data from backend.'))
+    .finally(() => setLoading(false));
+
+  const fetchCameras = () => {
     setLoading(true);
     setError(null);
-    try {
-      const data = await getCameras();
-      // Backend returns a plain array
-      setCameras(Array.isArray(data) ? data : data?.cameras || []);
-    } catch {
-      setError('Failed to load camera data from backend.');
-    } finally {
-      setLoading(false);
-    }
+    return loadCameras();
   };
 
   useEffect(() => {
-    fetchCameras();
+    loadCameras();
     request('/api/v1/auth/me').then(user => setAdmin(user.role === 'admin')).catch(() => {});
   }, []);
 
