@@ -41,7 +41,7 @@ function App() {
           <Topbar toggleSidebar={toggleSidebar} />
           
           <div className="page-content">
-            <Suspense fallback={<p role="status">Loading page?</p>}>
+            <Suspense fallback={<p role="status">Loading page…</p>}>
             <Routes>
               <Route path="/" element={<Dashboard />} />
               <Route path="/live" element={<LiveFeed />} />
