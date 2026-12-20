@@ -1,13 +1,13 @@
 /**
- * Single source of truth for demo camera → local video asset mapping.
+ * Single source of truth for demo camera â†’ local video asset mapping.
  *
- * isDemo: true  → these are local demo files, NOT live backend streams.
+ * isDemo: true  â†’ these are local demo files, NOT live backend streams.
  * The UI must label them clearly as "Demo Feed".
  */
-import cam1Video from '../assets/cam 1 .mp4';
-import cam2Video from '../assets/cam 2.mp4';
-import cam3Video from '../assets/cam 3.mp4';
-import cam4Video from '../assets/cam 4.mp4';
+import cam1Video from '../assets/demo/cam 1 .mp4';
+import cam2Video from '../assets/demo/cam 2.mp4';
+import cam3Video from '../assets/demo/cam 3.mp4';
+import cam4Video from '../assets/demo/cam 4.mp4';
 
 const DEMO_CAMERAS = [
   {
