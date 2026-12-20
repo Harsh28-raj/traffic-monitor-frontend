@@ -1,6 +1,6 @@
 $ErrorActionPreference = 'Stop'
 Set-Location (Join-Path $PSScriptRoot '..')
-node --test scripts/map-utils.test.js scripts/report-csv.test.js
+node --test scripts/map-utils.test.js scripts/report-csv.test.js scripts/api-client.test.js
 if ($LASTEXITCODE -ne 0) { throw 'Frontend utility tests failed' }
 npm run lint
 if ($LASTEXITCODE -ne 0) { throw 'Frontend lint failed' }
