@@ -1,17 +1,19 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  AlertTriangle, ShieldAlert, Search, Filter, X,
+  ShieldAlert, Search, Filter, X,
   ChevronDown, RefreshCw, CheckCircle2, Clock,
-  ExternalLink, ChevronRight, Info, Loader2,
+  ChevronRight, Loader2,
 } from 'lucide-react';
 import { getAlerts, getAlert, resolveAlert } from '../../api/alerts';
+import { request } from '../../api/client';
+import { Link } from 'react-router-dom';
 import './Alerts.css';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
 const PAGE_LIMIT = 50;
 
-const SEV_ORDER = { CRITICAL: 0, HIGH: 1, MEDIUM: 2, LOW: 3 };
+
 
 const TYPE_LABELS = {
   IMPOSSIBLE_TRANSITION: 'Impossible Transition',
@@ -115,6 +117,8 @@ const DetailsDrawer = ({ alertId, listAlert, onClose, onResolved }) => {
   const [notFound, setNotFound]   = useState(false);
   const [resolving, setResolving] = useState(false);
   const [resolveMsg, setResolveMsg] = useState(null);
+  const [user, setUser] = useState(null);
+  const [history, setHistory] = useState(null);
   const closeRef = useRef(null);
 
   // Focus close button on open
@@ -133,8 +137,9 @@ const DetailsDrawer = ({ alertId, listAlert, onClose, onResolved }) => {
     setFetching(true);
     setNotFound(false);
     setResolveMsg(null);
-    getAlert(alertId)
-      .then(d => { setDetail(d); })
+    setHistory(null);
+    Promise.all([getAlert(alertId), request('/api/v1/auth/me')])
+      .then(([d, account]) => { setDetail(d); setUser(account); })
       .catch(err => { if (err?.status === 404) setNotFound(true); })
       .finally(() => setFetching(false));
   }, [alertId]);
@@ -157,6 +162,19 @@ const DetailsDrawer = ({ alertId, listAlert, onClose, onResolved }) => {
   };
 
   const a = detail;
+  const canReview = ['admin', 'operator'].includes(user?.role);
+  const handleAcknowledge = async () => {
+    setResolving(true); setResolveMsg(null);
+    try {
+      const response = await request(`/api/v1/alerts/${encodeURIComponent(alertId)}/acknowledge`, { method:'PATCH' });
+      setDetail(response.alert); onResolved(response.alert);
+    } catch { setResolveMsg({type:'error', text:'Unable to acknowledge this alert.'}); }
+    finally { setResolving(false); }
+  };
+  const loadHistory = async () => {
+    try { setHistory(await request(`/api/v1/alerts/${encodeURIComponent(alertId)}/history`)); }
+    catch { setResolveMsg({type:'error', text:'Unable to load alert history.'}); }
+  };
 
   return (
     <>
@@ -210,7 +228,8 @@ const DetailsDrawer = ({ alertId, listAlert, onClose, onResolved }) => {
             {/* Status + action */}
             <div className="al-drawer-status-row">
               <StatusBadge resolvedAt={a.resolved_at} />
-              {!a.resolved_at && (
+              {canReview && !a.resolved_at && !a.acknowledged_at && <button onClick={handleAcknowledge} disabled={resolving}>Acknowledge alert</button>}
+              {canReview && !a.resolved_at && (
                 <button
                   className="al-resolve-btn"
                   onClick={handleResolve}
@@ -223,6 +242,10 @@ const DetailsDrawer = ({ alertId, listAlert, onClose, onResolved }) => {
                 </button>
               )}
             </div>
+            {a.acknowledged_at && <p>Acknowledged by {a.acknowledged_by} · {fullTime(a.acknowledged_at)}</p>}
+            <button onClick={loadHistory}>View alert history</button>
+            {history && <ol>{history.map(row => <li key={row.id}>{row.action} · {row.reviewer} · {fullTime(row.created_at)}</li>)}</ol>}
+            {a.metadata_json?.plate && <p><Link to={`/evidence?plate=${encodeURIComponent(a.metadata_json.plate)}&camera=${encodeURIComponent(a.camera_id || '')}`}>View matching plate evidence</Link></p>}
 
             {/* Core fields */}
             <section className="al-drawer-section">
@@ -450,7 +473,7 @@ const Alerts = () => {
   // ── Derived filter values ────────────────────────────────────────────────
 
   const cameras = ['ALL', ...Array.from(new Set(alerts.map(a => a.camera_id).filter(Boolean))).sort()];
-  const severities = ['ALL', 'CRITICAL', 'HIGH', 'MEDIUM', 'LOW'];
+
 
   const filtered = alerts.filter(a => {
     const term = search.toLowerCase();

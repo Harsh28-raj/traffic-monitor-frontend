@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import {
   Upload, Film, Camera, Play, RefreshCw, ChevronDown,
   ChevronRight, CheckCircle2, XCircle, Loader2, Clock,
@@ -118,11 +119,14 @@ const TrackCard = ({ track }) => {
         </div>
 
         <div className="va-track-plate">
+          {p.crop_image && <img src={p.crop_image} alt="Detected plate crop" style={{ width: 140, maxHeight: 72, objectFit: 'contain' }} />}
           {p.text
             ? <span className="va-plate-text">{p.text}</span>
-            : <span className="va-plate-none">No plate read</span>}
+            : <span className="va-plate-none">{p.status === 'needs_review'
+                ? `Needs review${p.candidate_text ? `: ${p.candidate_text}` : ''}`
+                : 'No plate read'}</span>}
           {p.confidence != null && (
-            <span className="va-plate-conf">{fmtPct(p.confidence)}</span>
+            <span className="va-plate-conf" title="OCR score, not an accuracy guarantee">{fmtPct(p.confidence)} · {p.support ?? '?'} reads</span>
           )}
         </div>
 
@@ -242,6 +246,8 @@ const ResultDashboard = ({ result, jobId }) => {
 // ─── Main page ────────────────────────────────────────────────────────────────
 
 const VideoAnalysis = () => {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const requestedJob = searchParams.get('job');
   // Upload form
   const [file, setFile]             = useState(null);
   const [cameraId, setCameraId]     = useState('CAM_01');
@@ -249,10 +255,10 @@ const VideoAnalysis = () => {
   const fileInputRef                = useRef(null);
 
   // Job lifecycle
-  const [phase, setPhase]           = useState('idle');
+  const [phase, setPhase]           = useState(() => (requestedJob || localStorage.getItem('anpr:last-video-job')) ? 'processing' : 'idle');
   // phases: idle | uploading | processing | completed | failed
 
-  const [jobId, setJobId]           = useState(null);
+  const [jobId, setJobId]           = useState(() => requestedJob || localStorage.getItem('anpr:last-video-job'));
   const [jobMsg, setJobMsg]         = useState(null);
   const [jobResult, setJobResult]   = useState(null);
   const [jobError, setJobError]     = useState(null);
@@ -291,13 +297,24 @@ const VideoAnalysis = () => {
             setPhase('failed');
           }
         }
-      } catch (err) {
+      } catch {
         stopPolling();
         setJobError('Lost connection while polling job status.');
         setPhase('failed');
       }
     }, POLL_INTERVAL_MS);
   }, [stopPolling]);
+
+  useEffect(() => {
+    const saved = requestedJob || localStorage.getItem('anpr:last-video-job');
+    if (saved) {
+      setJobId(saved);
+      setPhase('processing');
+      startPolling(saved);
+    }
+    return stopPolling;
+  }, [startPolling, stopPolling, requestedJob]);
+
 
   // ── Submit ─────────────────────────────────────────────────────────────────
 
@@ -315,7 +332,9 @@ const VideoAnalysis = () => {
     setPhase('uploading');
 
     try {
-      const res = await processVideo(file, cameraId);
+      const res = await processVideo({ file, cameraId });
+      localStorage.setItem('anpr:last-video-job', res.job_id);
+      setSearchParams({ job: res.job_id });
       setJobId(res.job_id);
       setJobMsg(res.message || 'Video processing started.');
       setPhase('processing');
@@ -344,6 +363,8 @@ const VideoAnalysis = () => {
   };
 
   const handleReset = () => {
+    setSearchParams({});
+    localStorage.removeItem('anpr:last-video-job');
     stopPolling();
     setFile(null); setCameraId('CAM_01');
     setPhase('idle'); setJobId(null); setJobMsg(null);
@@ -431,6 +452,7 @@ const VideoAnalysis = () => {
                 <Upload size={32} className="va-upload-icon" />
                 <p className="va-dz-main">Drop a video file here</p>
                 <p className="va-dz-sub">or click to browse · MP4, AVI, MOV, MKV, WebM</p>
+                <p className="va-dz-sub">Default limits: 250 MB, 10 minutes and 18,000 decoded frames. Longer footage needs a smaller sample or adjusted server limits.</p>
               </div>
             )}
           </div>

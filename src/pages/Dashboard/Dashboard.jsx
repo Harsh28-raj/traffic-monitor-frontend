@@ -15,7 +15,7 @@ const Dashboard = () => {
   const [alerts, setAlerts] = useState([]);
   const [trafficAnalytics, setTrafficAnalytics] = useState(null);
   const [cameraAnalytics, setCameraAnalytics] = useState(null);
-  const [detections, setDetections] = useState({});
+  const [, setDetections] = useState({});
   const [vehicleState, setVehicleState] = useState({ loading: true, error: null });
   const [cameraState, setCameraState] = useState({ loading: true, error: null });
   const [alertState, setAlertState] = useState({ loading: true, error: null });

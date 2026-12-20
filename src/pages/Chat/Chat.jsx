@@ -20,8 +20,8 @@ const handleQuery = async (text) => {
 
   // Detect plate search intent: "search plate X", "find plate X", "plate X", or just a plate-like string
   const plateMatch =
-    lower.match(/(?:search|find|lookup|show|plate)[:\s]+([a-z0-9\-]+)/i) ||
-    lower.match(/^([a-z]{2,3}[\s\-]?[0-9]{2,4}[\s\-]?[a-z0-9]{0,4})$/i);
+    lower.match(/(?:(?:search|find|lookup|show)\s+)?plate[:\s]+([a-z0-9-]+)/i) ||
+    lower.match(/^([a-z]{2,3}[\s-]?[0-9]{2,4}[\s-]?[a-z0-9]{0,4})$/i);
 
   if (plateMatch) {
     const plate = plateMatch[1].trim().toUpperCase();
@@ -82,7 +82,7 @@ const Chat = () => {
     try {
       const { answer, results } = await handleQuery(text);
       setMessages(prev => [...prev, { role: 'assistant', content: answer, results }]);
-    } catch (err) {
+    } catch {
       setMessages(prev => [...prev, {
         role: 'assistant',
         content: 'I encountered an error connecting to the backend. Please try again.',

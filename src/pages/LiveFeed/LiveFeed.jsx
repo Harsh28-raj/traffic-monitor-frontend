@@ -1,3 +1,4 @@
+import StreamPreview from '../../components/StreamPreview';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { LayoutGrid, Maximize, RefreshCw } from 'lucide-react';
 import CameraVideoPlaceholder from '../../components/CameraVideoPlaceholder/CameraVideoPlaceholder';
@@ -117,7 +118,7 @@ const LiveFeed = () => {
           // Still processing — update progress if available
           updateJob(cameraId, { progress: pct });
         }
-      } catch (err) {
+      } catch {
         stopPolling(cameraId);
         updateJob(cameraId, {
           phase: 'failed',
@@ -149,9 +150,9 @@ const LiveFeed = () => {
       const res = await processVideo({
         file,
         cameraId,
-        processEveryFrame: false,
-        maxFrames:         10,
-        source:            'real',
+        processEveryFrame: true,
+        maxFrames:         0,
+        source:            'demo',
       });
 
       updateJob(cameraId, {
@@ -202,6 +203,8 @@ const LiveFeed = () => {
           </span>
         </div>
       )}
+
+      {cameras.filter(camera => camera.stream_enabled).map(camera => <StreamPreview key={camera.id} camera={camera} />)}
 
       {/* Demo camera grid — always 4 fixed demo cards */}
       <div className="live-camera-grid">

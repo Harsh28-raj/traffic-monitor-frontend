@@ -1,12 +1,17 @@
+import CameraSetup from '../../components/CameraSetup';
 import React, { useEffect, useState } from 'react';
 import { CheckCircle2, AlertTriangle, XCircle, RefreshCw, MapPin, Wifi } from 'lucide-react';
-import { getCameras } from '../../api/cameras';
+import { getCameras, probeCamera } from '../../api/cameras';
+import { request } from '../../api/client';
 import './Cameras.css';
 
 const Cameras = () => {
   const [cameras, setCameras] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [admin, setAdmin] = useState(false);
+  const [probes, setProbes] = useState({});
+  const [checking, setChecking] = useState({});
 
   const fetchCameras = async () => {
     setLoading(true);
@@ -15,7 +20,7 @@ const Cameras = () => {
       const data = await getCameras();
       // Backend returns a plain array
       setCameras(Array.isArray(data) ? data : data?.cameras || []);
-    } catch (err) {
+    } catch {
       setError('Failed to load camera data from backend.');
     } finally {
       setLoading(false);
@@ -24,7 +29,23 @@ const Cameras = () => {
 
   useEffect(() => {
     fetchCameras();
+    request('/api/v1/auth/me').then(user => setAdmin(user.role === 'admin')).catch(() => {});
   }, []);
+
+  const checkCamera = async (id) => {
+    setChecking(previous => ({...previous, [id]: true}));
+    try {
+      const result = await probeCamera(id);
+      setProbes(previous => ({...previous, [id]: result}));
+    } catch {
+      setProbes(previous => ({...previous, [id]: {status: 'check_failed'}}));
+    } finally {
+      setChecking(previous => ({...previous, [id]: false}));
+    }
+  };
+  const probeLabels = {reachable: 'Frame received', unavailable: 'Stream unavailable',
+    not_configured: 'No stream configured', host_not_allowed: 'Stream host not allowed',
+    check_failed: 'Check failed; try again'};
 
   const getStatusIcon = (status) => {
     switch (status) {
@@ -44,7 +65,7 @@ const Cameras = () => {
       <div className="page-header">
         <div>
           <h2>Camera Health Monitoring</h2>
-          <p>Network connectivity and hardware status</p>
+          <p>Configured status is camera metadata. A connection check reads one frame on demand.</p>
         </div>
         <button className="secondary-btn" onClick={fetchCameras} disabled={loading}>
           <RefreshCw size={16} className={loading ? 'spin' : ''} />
@@ -52,6 +73,7 @@ const Cameras = () => {
         </button>
       </div>
 
+      <CameraSetup cameras={cameras} onSaved={fetchCameras} />
       <div className="health-dashboard">
         {/* Summary cards */}
         <div className="health-summary">
@@ -61,15 +83,15 @@ const Cameras = () => {
           </div>
           <div className="summary-card">
             <div className="value success">{onlineCount}</div>
-            <div className="label">Online</div>
+            <div className="label">Configured online</div>
           </div>
           <div className="summary-card">
             <div className="value warning">{degradedCount}</div>
-            <div className="label">Degraded</div>
+            <div className="label">Configured degraded</div>
           </div>
           <div className="summary-card">
             <div className="value danger">{offlineCount}</div>
-            <div className="label">Offline</div>
+            <div className="label">Configured offline</div>
           </div>
         </div>
 
@@ -89,8 +111,9 @@ const Cameras = () => {
                   <th>Name</th>
                   <th>Location</th>
                   <th>Coordinates</th>
-                  <th>Status</th>
+                  <th>Configured status</th>
                   <th>Source</th>
+                  <th>Connection check</th>
                 </tr>
               </thead>
               <tbody>
@@ -121,6 +144,16 @@ const Cameras = () => {
                         <Wifi size={11} />
                         {cam.source || 'unknown'}
                       </span>
+                    </td>
+                    <td>
+                      {admin && <button disabled={checking[cam.camera_id]} onClick={() => checkCamera(cam.camera_id)}>
+                        {checking[cam.camera_id] ? 'Checking…' : 'Check stream'}
+                      </button>}
+                      {probes[cam.camera_id] && <div role="status">
+                        {probeLabels[probes[cam.camera_id].status] || 'Unknown result'}
+                        {probes[cam.camera_id].checked_at && ` · ${new Date(probes[cam.camera_id].checked_at).toLocaleString()}`}
+                      </div>}
+                      {!admin && 'Administrator can check'}
                     </td>
                   </tr>
                 ))}
