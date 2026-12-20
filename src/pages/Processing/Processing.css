@@ -1,0 +1,13 @@
+.processing-page { padding: 24px; }
+.processing-page h1 { margin-top: 0; }
+.processing-summary { display: flex; gap: 12px; flex-wrap: wrap; margin: 24px 0; }
+.processing-summary div { background: #142338; border: 1px solid #334155; padding: 16px 24px; border-radius: 8px; display: grid; gap: 8px; }
+.processing-summary strong { font-size: 28px; }
+.processing-actions { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; margin: 16px 0; }
+.processing-page button { padding: 8px 12px; color: #e2e8f0; background: #16334a; border: 1px solid #486079; border-radius: 6px; cursor: pointer; }
+.processing-page button:disabled { opacity: .5; cursor: default; }
+.processing-table-wrap { overflow-x: auto; }
+.processing-page table { width: 100%; border-collapse: collapse; background: #111a28; }
+.processing-page th, .processing-page td { border-bottom: 1px solid #334155; padding: 14px; text-align: left; vertical-align: top; }
+.processing-page td p { margin: 6px 0; font-size: 12px; }
+.processing-error, .processing-page [role=alert] { color: #ffa5a5; }

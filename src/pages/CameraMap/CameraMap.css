@@ -1,0 +1,18 @@
+.camera-map-page { padding: 24px; }
+.camera-map-page h1 { margin-top: 0; }
+.camera-map-toolbar { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+.camera-map-page button, .camera-map-page input, .camera-map-page select { border: 1px solid #486079; border-radius: 5px; padding: 8px; background: #142338; color: #e2e8f0; }
+.camera-map-page button { cursor: pointer; }
+.camera-map-page button:disabled { opacity: .5; cursor: default; }
+.camera-map-layout { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 16px; }
+.camera-map-canvas { height: 650px; width: 100%; z-index: 0; border-radius: 10px; background: #172b3e; }
+.camera-map-panel { background: var(--bg-card, #111a28); padding: 16px; border: 1px solid #334155; border-radius: 10px; overflow-wrap: anywhere; max-height: 650px; overflow-y: auto; }
+.camera-map-panel h2 { font-size: 17px; }
+.camera-map-panel li { margin: 8px 0; }
+.camera-map-panel ul { padding-left: 15px; }
+.camera-map-panel label { display: grid; gap: 6px; margin-bottom: 10px; }
+.camera-map-popup { display: grid; gap: 7px; max-height: 240px; overflow: auto; }
+.camera-map-popup button { color: #0e2636; background: #e6f5ff; text-align: left; }
+.camera-map-muted { font-size: 12px; color: #9aadc0; margin: 14px 0; }
+.camera-map-page [role=alert] { color: #ffa5a5; }
+@media(max-width: 950px) { .camera-map-layout { grid-template-columns: 1fr; } .camera-map-canvas { height: 450px; } }

@@ -1,0 +1,15 @@
+.calibration-page { padding: 24px; }
+.calibration-page h1 { margin-top: 0; }
+.calibration-controls { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; margin: 20px 0; }
+.calibration-controls label { display: grid; gap: 7px; }
+.calibration-page input, .calibration-page select, .calibration-page button { padding: 8px; border: 1px solid #486079; border-radius: 6px; color: #e2e8f0; background: #142338; }
+.calibration-page input[type=checkbox] { width: 18px; height: 18px; }
+.calibration-page button { cursor: pointer; }
+.calibration-page button:disabled { opacity: .5; cursor: default; }
+.calibration-frame { position: relative; width: 100%; max-width: 1100px; }
+.calibration-frame img { width: 100%; display: block; }
+.calibration-frame svg { position: absolute; inset: 0; width: 100%; height: 100%; cursor: crosshair; }
+.calibration-shapes li { margin: 12px 0; }
+.calibration-shapes button { margin-left: 12px; }
+.calibration-page [role=alert] { color: #ffa5a5; }
+.calibration-page [role=status] { color: #22c899; }
