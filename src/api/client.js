@@ -1,6 +1,6 @@
 // src/api/client.js
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://15.252.117.157:8000";
+export const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? "http://127.0.0.1:8000").replace(/\/+$/, "");
 
 /**
  * Generic request helper using fetch.
@@ -12,6 +12,7 @@ export async function request(endpoint, options = {}) {
   const url = `${API_BASE_URL}${endpoint}`;
   const defaultHeaders = {
     "Accept": "application/json",
+    "X-Requested-With": "anpr-ui",
   };
   const headers = {
     ...defaultHeaders,
@@ -25,7 +26,7 @@ export async function request(endpoint, options = {}) {
   const opts = {
     ...options,
     headers,
-    // credentials omitted (no auth at this stage)
+    credentials: 'include',
   };
 
   if (hasJsonBody) {
@@ -44,6 +45,9 @@ export async function request(endpoint, options = {}) {
     data = await response.text();
   }
   if (!response.ok) {
+    if (response.status === 401 && !endpoint.startsWith('/api/v1/auth/')) {
+      window.dispatchEvent(new Event('anpr:session-expired'));
+    }
     const error = new Error(`Request failed with status ${response.status}`);
     error.status = response.status;
     error.data = data;

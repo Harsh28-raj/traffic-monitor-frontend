@@ -99,6 +99,8 @@
   color: var(--color-success);
 }
 
+.status-indicator.api-unavailable { background-color: #f5bf53; }
+
 .status-indicator {
   width: 8px;
   height: 8px;

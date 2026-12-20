@@ -35,7 +35,7 @@ const PHASE_LABELS = {
 
 // ─── Per-camera result panel ──────────────────────────────────────────────────
 
-const AnalysisResult = ({ result, jobId, cameraId }) => {
+const AnalysisResult = ({ result, jobId }) => {
   const navigate   = useNavigate();
   const tracks     = Array.isArray(result?.tracks)           ? result.tracks           : [];
   const plates     = Array.isArray(result?.detected_plates)  ? result.detected_plates  : [];
@@ -53,6 +53,9 @@ const AnalysisResult = ({ result, jobId, cameraId }) => {
             <span className="cvp-bp-label">Best Plate</span>
             <span className="cvp-bp-text">{result.best_plate}</span>
           </div>
+        )}
+        {tracks.some(t => t.plate?.status === 'needs_review') && (
+          <p className="cvp-ocr-review">Some plate readings need review. Conflicting or unclear readings are not used as vehicle identities.</p>
         )}
         <div className="cvp-stat-row">
           <span className="cvp-stat"><strong>{result?.frames_processed ?? '—'}</strong> frames</span>
@@ -92,11 +95,12 @@ const AnalysisResult = ({ result, jobId, cameraId }) => {
                   )}
                 </div>
                 <div className="cvp-track-plate-wrap">
+                  {p.crop_image && <img className="cvp-plate-crop" src={p.crop_image} alt="Detected plate crop" />}
                   {hasPlate ? (
                     <>
                       <span className="cvp-track-plate">{p.text}</span>
                       {p.confidence != null && (
-                        <span className="cvp-track-plate-conf">{fmtPct(p.confidence)}</span>
+                        <span className="cvp-track-plate-conf" title="OCR score, not an accuracy guarantee">{fmtPct(p.confidence)} · {p.support ?? '?'} reads</span>
                       )}
                       <button
                         className="cvp-traj-btn"
@@ -108,7 +112,11 @@ const AnalysisResult = ({ result, jobId, cameraId }) => {
                       </button>
                     </>
                   ) : (
-                    <span className="cvp-no-plate">No plate read</span>
+                    <span className="cvp-no-plate">
+                      {p.status === 'needs_review'
+                        ? `Needs review${p.candidate_text ? `: ${p.candidate_text}` : ''}`
+                        : 'No plate read'}
+                    </span>
                   )}
                 </div>
                 <span className="cvp-track-ts">{fmtTs(t.timestamp)}</span>

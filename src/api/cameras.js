@@ -9,3 +9,7 @@ export async function getCameras() {
 export async function getCamera(cameraId) {
   return request(`${CAMERAS_ENDPOINT}/${encodeURIComponent(cameraId)}`);
 }
+
+export async function probeCamera(cameraId) {
+  return request(`${CAMERAS_ENDPOINT}/${encodeURIComponent(cameraId)}/probe`, { method: 'POST' });
+}

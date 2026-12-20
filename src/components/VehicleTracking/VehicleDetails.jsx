@@ -15,7 +15,6 @@ const formatTs = (iso) => {
 const VehicleDetails = ({
   vehicleId,
   vehicleDetail,
-  detections,
   trajectoryRaw,
   trajectoryPoints,
   loading,

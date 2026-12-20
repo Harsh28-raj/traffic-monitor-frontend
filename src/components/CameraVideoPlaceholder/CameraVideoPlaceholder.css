@@ -477,3 +477,20 @@
 }
 .camera-meta p { margin: 0; }
 .last-detection { color: var(--color-primary); }
+.cvp-ocr-review {
+  color: #e8bc65;
+  font-size: 0.75rem;
+  line-height: 1.5;
+  margin: 0.5rem 0;
+}
+
+.cvp-plate-crop {
+  width: 120px;
+  max-height: 64px;
+  object-fit: contain;
+  border-radius: 3px;
+}
+
+.cvp-track-plate-wrap {
+  flex-wrap: wrap;
+}

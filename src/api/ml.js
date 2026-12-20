@@ -27,10 +27,13 @@ const ML_ENDPOINT = '/api/v1/ml';
 export async function processVideo({
   file,
   cameraId           = 'CAM_01',
-  processEveryFrame  = false,
-  maxFrames          = 10,
+  processEveryFrame  = true,
+  maxFrames          = 0,
   source             = 'real',
 } = {}) {
+  if (!(file instanceof Blob) || file.size === 0) {
+    throw new Error('Select a non-empty video file.');
+  }
   const params = new URLSearchParams({
     camera_id:           cameraId,
     process_every_frame: String(processEveryFrame),

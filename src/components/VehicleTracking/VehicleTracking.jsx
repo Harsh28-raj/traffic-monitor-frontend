@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useRef, useCallback } from 'react';
+import React, { useEffect, useState, useCallback } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import VehicleSidebar from './VehicleSidebar';
 import VehicleMap from './VehicleMap';
@@ -108,7 +108,7 @@ const VehicleTracking = () => {
       try {
         const res = await getVehicles();
         setVehicles(Array.isArray(res) ? res : res?.vehicles || []);
-      } catch (err) {
+      } catch {
         setListError('Failed to load vehicle list.');
       } finally {
         setListLoading(false);
@@ -190,7 +190,7 @@ const VehicleTracking = () => {
         const points = parseTrajectory(raw);
         setTrajectoryPoints(points);
       }
-    } catch (err) {
+    } catch {
       setDetailError('Failed to load vehicle details.');
     } finally {
       setDetailLoading(false);
