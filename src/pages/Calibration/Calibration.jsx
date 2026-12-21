@@ -15,6 +15,7 @@ const KIND_META = {
   line:    { label: 'Counting line', tone: 'warning', Icon: Spline },
 };
 const prettyDirection = (d) => String(d || '').replace(/_to_/g, ' → ').replace(/_/g, ' ');
+const shortDirection = (d) => String(d || '').replace(/positive/g, '+').replace(/negative/g, '−').replace(/_to_/g, ' → ').replace(/_/g, ' ');
 const SERIES = ['var(--chart-1)', 'var(--chart-2)', 'var(--chart-3)', 'var(--chart-4)', 'var(--chart-5)', 'var(--chart-6)'];
 
 const EMPTY = { enabled: false, reference_width: 1920, reference_height: 1080, regions: [], lines: [] };
@@ -40,7 +41,8 @@ export default function Calibration() {
     let active = true;
     Promise.all([request('/api/v1/cameras'), request('/api/v1/auth/me')]).then(([rows, account]) => {
       if (!active) return;
-      setCameras(rows); setUser(account); if (rows.length) setCamera(current => current || rows[0].camera_id);
+      const sorted = [...rows].sort((a, b) => String(a.camera_id).localeCompare(String(b.camera_id)));
+      setCameras(sorted); setUser(account); if (sorted.length) setCamera(current => current || sorted[0].camera_id);
     }).catch(() => { if (active) setError('Unable to load cameras.'); });
     return () => { active = false; };
   }, []);
@@ -101,7 +103,7 @@ export default function Calibration() {
   const isAdmin = user?.role === 'admin';
   const ready = !!camera && loadedCamera === camera;
   const totalCrossings = counts.reduce((sum, row) => sum + (Number(row.count) || 0), 0);
-  const chartData = counts.map(row => ({ name: `${row.line_name} · ${prettyDirection(row.direction)}`, count: Number(row.count) || 0 }));
+  const chartData = counts.map(row => ({ name: `${row.line_name} ${shortDirection(row.direction)}`, count: Number(row.count) || 0 }));
   const refreshCounts = () => request(`/api/v1/analytics/line-crossings?camera=${encodeURIComponent(camera)}`)
     .then(result => { setCounts(result.items); setLimitedCounts(result.limited); }).catch(() => setError('Unable to refresh counts.'));
   const pointsNeeded = kind === 'line' ? 2 : 3;
@@ -243,7 +245,7 @@ export default function Calibration() {
                 <BarChart data={chartData} layout="vertical" margin={{ top: 4, right: 16, bottom: 4, left: 4 }}>
                   <CartesianGrid horizontal={false} stroke="var(--border)" strokeDasharray="3 3" />
                   <XAxis type="number" stroke="var(--text-3)" tick={{ fontSize: 11 }} allowDecimals={false} />
-                  <YAxis type="category" dataKey="name" width={150} stroke="var(--text-3)" tick={{ fontSize: 11, fill: 'var(--text-2)' }} />
+                  <YAxis type="category" dataKey="name" width={110} stroke="var(--text-3)" tick={{ fontSize: 11, fill: 'var(--text-2)' }} />
                   <Tooltip cursor={{ fill: 'rgba(56,189,248,0.06)' }}
                     contentStyle={{ background: 'var(--surface-1)', border: '1px solid var(--border)', borderRadius: 10, color: 'var(--text)' }} />
                   <Bar dataKey="count" name="Crossings" radius={[0, 6, 6, 0]} barSize={18}>
@@ -254,10 +256,9 @@ export default function Calibration() {
             </div>
             <div className="table-wrap">
               <table className="table calib-table">
-                <thead><tr><th>Line</th><th>Direction</th><th className="num">Crossings</th><th>Source</th><th className="num">Version</th></tr></thead>
+                <thead><tr><th>Line · direction</th><th className="num">Crossings</th><th>Source</th><th className="num">Ver.</th></tr></thead>
                 <tbody>{counts.map((row, index) => <tr key={index}>
-                  <td>{row.line_name}</td>
-                  <td className="calib-dir">{prettyDirection(row.direction)}</td>
+                  <td><strong className="calib-line">{row.line_name}</strong><span className="calib-dir">{prettyDirection(row.direction)}</span></td>
                   <td className="num">{fmtNumber(row.count)}</td>
                   <td><Badge tone={row.source === 'real' ? 'success' : 'info'}>{row.source}</Badge></td>
                   <td className="num">v{row.calibration_version}</td>

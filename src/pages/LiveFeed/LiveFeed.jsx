@@ -201,7 +201,7 @@ const LiveFeed = () => {
     <div className="page live-feed-page">
       <PageHeader
         eyebrow="Monitoring"
-        title="Live video wall"
+        title="Camera video wall"
         description="Recorded clips play for cameras that have demo footage. This hosted deployment has no live RTSP ingest, so other tiles show their configured status only."
         actions={<>
           <div className="segmented" role="group" aria-label="Wall layout">

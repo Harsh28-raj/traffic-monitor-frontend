@@ -151,10 +151,14 @@ export default function CameraMap() {
     <div className="cmap-layout">
       <div className="cmap-stage anim-fade">
         <MapContainer center={[28.68, 77.14]} zoom={12} minZoom={2} maxZoom={18} className="cmap-canvas">
-          <TileLayer
-            attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>'
-            url="https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"
-            subdomains="abcd" maxZoom={19} />
+          {/* Esri dark-gray canvas: keyless dark basemap (base + labels). */}
+          <TileLayer className="cmap-tiles-base"
+            attribution='Tiles &copy; <a href="https://www.esri.com">Esri</a> &mdash; Esri, HERE, Garmin, &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+            url="https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}"
+            maxNativeZoom={16} maxZoom={18} />
+          <TileLayer className="cmap-tiles-labels"
+            url="https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}"
+            maxNativeZoom={16} maxZoom={18} />
           <MapContents cameras={data.items} onBounds={setBounds} onSelect={setSelected} selectedArea={selectedArea} selected={selected} focus={focus} />
         </MapContainer>
         <div className="cmap-hud" aria-live="polite">

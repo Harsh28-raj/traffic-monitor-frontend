@@ -57,7 +57,9 @@
 .calib-total__value { font-size: var(--fs-2xl); font-weight: 600; color: var(--text); }
 .calib-chart { margin: 0 -8px var(--sp-3); }
 .calib-table td, .calib-table th { padding-left: var(--sp-3); padding-right: var(--sp-3); }
-.calib-dir { text-transform: capitalize; color: var(--text-2); }
+.calib-line { display: block; font-weight: 600; font-size: var(--fs-md); }
+.calib-dir { display: block; font-size: var(--fs-xs); color: var(--text-3); white-space: nowrap; }
+.calib-dir::first-letter { text-transform: uppercase; }
 
 @media (max-width: 1100px) { .calib-layout { grid-template-columns: 1fr; } }
 @media (max-width: 760px) {

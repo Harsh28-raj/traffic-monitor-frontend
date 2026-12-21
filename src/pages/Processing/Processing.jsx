@@ -128,7 +128,8 @@ export default function Processing() {
         </div>
         {metrics ? <div className="proc-meters">
           <Meter index={0} icon={MemoryStick} label="API process memory" value={`${(metrics.process_rss_bytes/1024**2).toFixed(0)} MB`}
-            detail="Resident set size" />
+            ratio={metrics.host_total_memory_bytes ? metrics.process_rss_bytes / metrics.host_total_memory_bytes : null}
+            detail={metrics.host_total_memory_bytes ? `Resident set · share of ${gb(metrics.host_total_memory_bytes)} GB host` : 'Resident set size'} />
           <Meter index={1} icon={Cpu} label="API CPU" value={metrics.process_cpu_percent==null?'Sampling':`${metrics.process_cpu_percent.toFixed(1)}%`}
             ratio={metrics.process_cpu_percent == null ? null : metrics.process_cpu_percent / 100}
             detail={`Across ${metrics.logical_cpus} logical CPUs`} />
