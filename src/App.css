@@ -1,28 +1,32 @@
-.app-container {
-  display: flex;
-  min-height: 100vh;
-  background-color: var(--bg-primary);
-}
+/* App shell layout: fixed sidebar + sticky topbar + scrolling content. */
+.app-shell { min-height: 100vh; }
 
-.main-content {
-  flex: 1;
-  margin-left: 80px; /* matches sidebar collapsed width */
+.app-main {
+  margin-left: var(--sidebar-w-open);
+  min-height: 100vh;
   display: flex;
   flex-direction: column;
-  min-height: 100vh;
-  transition: margin-left 0.3s ease;
-  width: calc(100% - 80px);
+  min-width: 0;
+  transition: margin-left var(--dur) var(--ease-out);
 }
+.app-shell--collapsed .app-main { margin-left: var(--sidebar-w); }
 
-.page-content {
+.app-content {
   flex: 1;
   position: relative;
+  min-width: 0;
   overflow-x: hidden;
 }
+.app-content:focus { outline: none; }
 
-@media (max-width: 1024px) {
-  .main-content {
-    margin-left: 0;
-    width: 100%;
-  }
+.skip-link {
+  position: fixed; left: var(--sp-3); top: var(--sp-3); z-index: 200;
+  padding: 8px 14px; border-radius: var(--radius);
+  background: var(--accent); color: var(--on-accent); font-weight: 600;
+  transform: translateY(-200%); transition: transform var(--dur-fast) var(--ease-out);
+}
+.skip-link:focus { transform: none; text-decoration: none; }
+
+@media (max-width: 1023px) {
+  .app-main, .app-shell--collapsed .app-main { margin-left: 0; }
 }

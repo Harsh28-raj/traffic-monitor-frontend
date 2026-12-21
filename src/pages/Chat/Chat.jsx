@@ -1,13 +1,15 @@
-import React, { useState, useRef, useEffect } from 'react';
-import { Bot, User, Send, Sparkles } from 'lucide-react';
+import { useState, useRef, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { Bot, User, Send, Sparkles, Search, Database, ScanText, Info } from 'lucide-react';
 import { searchVehicles } from '../../api/vehicles';
+import { PageHeader, Card, Plate, Badge } from '../../components/ui';
 import './Chat.css';
 
 const SUGGESTED_QUESTIONS = [
-  "Search plate ABC-1234",
-  "Search plate DL8CAF",
-  "Search plate HR26",
-  "Search plate 1234"
+  "Search plate DL01AB1234",
+  "Search plate UP16",
+  "Search plate DL03",
+  "Search plate 7812"
 ];
 
 /**
@@ -51,25 +53,34 @@ const handleQuery = async (text) => {
 
   // Unsupported query type
   return {
-    answer: "I can search for vehicles by plate number. Try: \"Search plate ABC-1234\" or type a partial plate like \"DL8\".",
+    answer: "I can search for vehicles by plate number. Try: \"Search plate DL01AB1234\" or type a partial plate like \"DL8\".",
     results: [],
   };
+};
+
+const statusTone = (status) => {
+  const s = String(status).toLowerCase();
+  if (s === 'active') return 'success';
+  if (s === 'flagged' || s === 'wanted' || s === 'stolen') return 'danger';
+  return undefined;
 };
 
 const Chat = () => {
   const [messages, setMessages] = useState([
     {
       role: 'assistant',
-      content: "Hello. I'm the Traffic Intelligence AI. I can search vehicles by plate number using the live backend. Try \"Search plate ABC\" or type any partial plate.",
+      content: "Hello. I'm the Traffic Intelligence assistant. I search vehicles by plate number using the live backend. Try \"Search plate DL01AB1234\" or type any partial plate.",
       results: null,
     }
   ]);
   const [input, setInput]   = useState('');
   const [loading, setLoading] = useState(false);
   const messagesEndRef = useRef(null);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const handledQuery = useRef(null);
 
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
   }, [messages, loading]);
 
   const handleSend = async (text = input) => {
@@ -93,95 +104,126 @@ const Chat = () => {
     }
   };
 
+  // A plate typed into the topbar search arrives as ?q=PLATE: run it once.
+  const q = searchParams.get('q');
+  useEffect(() => {
+    if (!q || handledQuery.current === q) return;
+    handledQuery.current = q;
+    setSearchParams({}, { replace: true });
+    handleSend(`Search plate ${q}`);
+    // handleSend is recreated each render; the query value is the trigger.
+  }, [q, setSearchParams]);
+
   return (
-    <div className="chat-page">
-      <div className="page-header">
-        <h2>AI Intelligence Query</h2>
-        <p>Search vehicles by plate number using live backend data</p>
-      </div>
+    <div className="page chat">
+      <PageHeader
+        eyebrow="Investigation"
+        title="Plate assistant"
+        description="Ask for vehicles by full or partial plate number. Answers come straight from the vehicle registry."
+        actions={<Badge tone="success" dot live>Connected to live data</Badge>}
+      />
 
-      <div className="chat-container">
-        <div className="chat-messages">
-          {messages.map((msg, idx) => (
-            <div key={idx} className={`message-row ${msg.role}`}>
-              <div className="message-avatar">
-                {msg.role === 'assistant' ? <Bot size={20} /> : <User size={20} />}
-              </div>
-              <div className="message-content">
-                <div className="message-bubble">{msg.content}</div>
+      <div className="chat-layout">
+        <section className="card card--flush chat-panel anim-in" aria-label="Conversation">
+          <div className="chat-messages" role="log" aria-live="polite" aria-busy={loading}>
+            {messages.map((msg, idx) => (
+              <div key={idx} className={`chat-msg chat-msg--${msg.role}`}>
+                <div className="chat-msg__avatar" aria-hidden="true">
+                  {msg.role === 'assistant' ? <Bot size={18} /> : <User size={18} />}
+                </div>
+                <div className="chat-msg__content">
+                  <span className="sr-only">{msg.role === 'assistant' ? 'Assistant:' : 'You:'}</span>
+                  <div className="chat-msg__bubble">{msg.content}</div>
 
-                {/* Results table */}
-                {msg.results && msg.results.length > 0 && (
-                  <div className="message-results">
-                    <table className="mini-results-table">
-                      <thead>
-                        <tr>
-                          <th>Plate Number</th>
-                          <th>Type</th>
-                          <th>Last Camera</th>
-                          <th>Last Seen</th>
-                          <th>Status</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {msg.results.map((r, i) => (
-                          <tr key={i}>
-                            <td className="text-primary fw-600">{r.plate_number}</td>
-                            <td>{r.vehicle_type}</td>
-                            <td>{r.last_camera}</td>
-                            <td>{r.last_seen}</td>
-                            <td>{r.status}</td>
+                  {/* Results table */}
+                  {msg.results && msg.results.length > 0 && (
+                    <div className="chat-results table-wrap">
+                      <table className="table">
+                        <thead>
+                          <tr>
+                            <th scope="col">Plate number</th>
+                            <th scope="col">Type</th>
+                            <th scope="col">Last camera</th>
+                            <th scope="col">Last seen</th>
+                            <th scope="col">Status</th>
                           </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                )}
-              </div>
-            </div>
-          ))}
-
-          {loading && (
-            <div className="message-row assistant">
-              <div className="message-avatar"><Bot size={20} /></div>
-              <div className="message-content">
-                <div className="message-bubble typing-indicator">
-                  <span /><span /><span />
+                        </thead>
+                        <tbody>
+                          {msg.results.map((r, i) => (
+                            <tr key={i}>
+                              <td><Plate value={r.plate_number} /></td>
+                              <td className="chat-cap">{r.vehicle_type}</td>
+                              <td className="mono">{r.last_camera}</td>
+                              <td className="mono muted">{r.last_seen}</td>
+                              <td><Badge tone={statusTone(r.status)}>{r.status}</Badge></td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
                 </div>
               </div>
-            </div>
-          )}
-          <div ref={messagesEndRef} />
-        </div>
+            ))}
 
-        <div className="chat-input-area">
-          {messages.length <= 2 && (
-            <div className="suggested-questions">
-              <p><Sparkles size={14} /> Suggested Queries</p>
-              <div className="suggestions-list">
-                {SUGGESTED_QUESTIONS.map((q, i) => (
-                  <button key={i} className="suggestion-btn" onClick={() => handleSend(q)}>
-                    {q}
-                  </button>
-                ))}
+            {loading && (
+              <div className="chat-msg chat-msg--assistant">
+                <div className="chat-msg__avatar" aria-hidden="true"><Bot size={18} /></div>
+                <div className="chat-msg__content">
+                  <div className="chat-msg__bubble chat-typing" role="status" aria-label="Searching">
+                    <span /><span /><span />
+                  </div>
+                </div>
               </div>
-            </div>
-          )}
-
-          <div className="input-form">
-            <input
-              type="text"
-              placeholder="Search plate ABC-1234…"
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              onKeyDown={(e) => e.key === 'Enter' && handleSend()}
-              disabled={loading}
-            />
-            <button className="send-btn" onClick={() => handleSend()} disabled={loading || !input.trim()}>
-              <Send size={18} />
-            </button>
+            )}
+            <div ref={messagesEndRef} />
           </div>
-        </div>
+
+          <div className="chat-composer">
+            {messages.length <= 2 && (
+              <div className="chat-suggest">
+                <p><Sparkles size={14} aria-hidden="true" /> Suggested queries</p>
+                <div className="chat-suggest__list">
+                  {SUGGESTED_QUESTIONS.map((question, i) => (
+                    <button key={i} type="button" className="chat-chip" onClick={() => handleSend(question)} disabled={loading}>
+                      <Search size={13} aria-hidden="true" />{question}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <form className="chat-input" onSubmit={(e) => { e.preventDefault(); handleSend(); }}>
+              <label htmlFor="chat-query" className="sr-only">Plate query</label>
+              <input
+                id="chat-query"
+                className="input"
+                type="text"
+                placeholder="Search plate DL01AB1234…"
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                disabled={loading}
+                autoComplete="off"
+              />
+              <button type="submit" className="btn btn--primary btn--icon" aria-label="Send query" disabled={loading || !input.trim()}>
+                <Send size={18} aria-hidden="true" />
+              </button>
+            </form>
+          </div>
+        </section>
+
+        <aside className="chat-side">
+          <Card index={1} title="What I can answer" icon={Info}>
+            <ul className="chat-tips">
+              <li><ScanText size={16} aria-hidden="true" /><span><strong>Full plates</strong> — e.g. <span className="mono">DL01AB1234</span></span></li>
+              <li><Search size={16} aria-hidden="true" /><span><strong>Partial plates</strong> — a state code or the last digits, e.g. <span className="mono">UP16</span> or <span className="mono">7812</span></span></li>
+              <li><Database size={16} aria-hidden="true" /><span><strong>Live registry</strong> — results show type, last camera, last sighting and status</span></li>
+            </ul>
+          </Card>
+          <Card index={2} title="Tip" icon={Sparkles}>
+            <p className="chat-side__text">Use the search box in the top bar from any page to jump straight here with a plate.</p>
+          </Card>
+        </aside>
       </div>
     </div>
   );

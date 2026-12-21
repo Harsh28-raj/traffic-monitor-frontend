@@ -1,13 +1,25 @@
-import React, { useEffect, useState } from 'react';
-import { Camera, Car, Bell, Activity, AlertTriangle } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import {
+  Car, Cctv, Bell, Activity, AlertTriangle, AlertOctagon, Info, ArrowUpRight, TrendingUp,
+  Route as RouteIcon, MonitorPlay, CircleCheck, CircleSlash, Clock,
+} from 'lucide-react';
+import { AreaChart, Area, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell } from 'recharts';
 import StatCard from '../../components/StatCard/StatCard';
 import CameraVideoPlaceholder from '../../components/CameraVideoPlaceholder/CameraVideoPlaceholder';
+import { PageHeader, Card, Badge, Plate, EmptyState, Notice, SkeletonRows, Skeleton } from '../../components/ui';
+import { fmtNumber, fmtAgo } from '../../components/ui/format';
+import ChartTooltip from '../Analytics/ChartTooltip';
+import { AXIS_PROPS, GRID_PROPS, CURSOR_FILL, fillHours, humanize, severityTone } from '../Analytics/chartKit';
 import { getVehicles } from '../../api/vehicles';
 import { getCameras } from '../../api/cameras';
 import { getAlerts } from '../../api/alerts';
 import { getTrafficAnalytics, getCameraAnalytics } from '../../api/analytics';
 import DEMO_CAMERAS from '../../config/demoCameras';
 import './Dashboard.css';
+
+const SEVERITY_ICON = { danger: AlertOctagon, warning: AlertTriangle, info: Info };
+const ts = (value) => { const t = new Date(value).getTime(); return Number.isNaN(t) ? 0 : t; };
 
 const Dashboard = () => {
   const [vehicles, setVehicles] = useState([]);
@@ -21,6 +33,7 @@ const Dashboard = () => {
   const [alertState, setAlertState] = useState({ loading: true, error: null });
   const [trafficState, setTrafficState] = useState({ loading: true, error: null });
   const [cameraAnalyticsState, setCameraAnalyticsState] = useState({ loading: true, error: null });
+  const [loadedAt, setLoadedAt] = useState(null);
 
   const buildDetectionMap = (cameraList) => {
     return cameraList.reduce((map, camera) => {
@@ -94,165 +107,293 @@ const Dashboard = () => {
       }
     };
 
-    loadVehicles();
-    loadCameras();
-    loadAlerts();
-    loadTrafficAnalytics();
-    loadCameraAnalytics();
+    Promise.allSettled([loadVehicles(), loadCameras(), loadAlerts(), loadTrafficAnalytics(), loadCameraAnalytics()])
+      .then(() => setLoadedAt(new Date()));
   }, []);
 
-  const vehiclesLoading = vehicleState.loading;
-  const camerasLoading = cameraState.loading;
-  const alertsLoading = alertState.loading;
-  const trafficLoading = trafficState.loading;
-  const cameraAnalyticsLoading = cameraAnalyticsState.loading;
+  // ── Derived values ─────────────────────────────────────────────────────────
+  const cameraNames = Object.fromEntries(cameras.map(c => [c.id ?? c.camera_id, c.name || c.id]));
+  const camName = (id) => (id && cameraNames[id]) || id || '—';
 
-  if (vehiclesLoading && camerasLoading && alertsLoading && trafficLoading && cameraAnalyticsLoading) {
-    return <div className="loading-state">Loading traffic intelligence...</div>;
-  }
+  const hourly = fillHours(trafficAnalytics?.peak_hours);
+  const peak = hourly.reduce((best, h) => (h.volume > best.volume ? h : best), { volume: -1 });
+  const trafficTotal = trafficAnalytics?.total_vehicles;
 
-  const cameraCount = cameras.length;
-  const vehicleCount = vehicles.length;
-  const alertsUnavailable = !!alertState.error;
-  const trafficUnavailable = !!trafficState.error;
-  const cameraAnalyticsUnavailable = !!cameraAnalyticsState.error;
-  const trafficVehicleTotal = trafficAnalytics?.total_vehicles;
-
-  // Camera analytics derived values
+  const camerasOnline = cameras.filter(c => String(c.status || '').toLowerCase() === 'online').length;
   const camerasObj = cameraAnalytics?.cameras || {};
-  const cameraAnalyticsGroups = Object.keys(camerasObj).length;
-  const topCamera = Object.entries(camerasObj).reduce(
-    (best, [id, count]) => (count > (best?.count ?? -1) ? { id, count } : best),
-    null
-  );
+  const perCamera = Object.entries(camerasObj)
+    .map(([id, count]) => ({ id, name: camName(id), count: Number(count) || 0 }))
+    .sort((a, b) => b.count - a.count);
+  const maxPerCamera = Math.max(1, ...perCamera.map(c => c.count));
 
-  const statConfig = [
-    { title: 'Vehicles Returned', value: vehicleState.error ? 'Unavailable' : vehicleCount.toLocaleString(), icon: Car, colorClass: 'secondary', trend: 0, trendLabel: vehicleState.error ? 'backend error' : 'backend count' },
-    { title: 'Cameras Returned', value: cameraCount.toLocaleString(), icon: Camera, colorClass: 'primary', trend: 0, trendLabel: 'backend count' },
-    { title: 'Alerts', value: alertsUnavailable ? 'Unavailable' : alerts.length.toLocaleString(), icon: Bell, colorClass: 'danger', trend: 0, trendLabel: alertsUnavailable ? 'backend 500' : 'backend count' },
-    { title: 'Total Vehicles Detected', value: trafficUnavailable ? 'Unavailable' : (trafficVehicleTotal != null ? trafficVehicleTotal.toLocaleString() : '—'), icon: Activity, colorClass: 'warning', trend: 0, trendLabel: trafficUnavailable ? 'analytics error' : 'from /analytics/traffic' },
-    { title: 'Cameras Analyzed', value: cameraAnalyticsUnavailable ? 'Unavailable' : cameraAnalyticsGroups.toLocaleString(), icon: AlertTriangle, colorClass: 'warning', trend: 0, trendLabel: cameraAnalyticsUnavailable ? 'analytics error' : 'from /analytics/cameras' }
-  ];
+  const openAlerts = alerts.filter(a => !a.resolved_at);
+  const criticalOpen = openAlerts.filter(a => severityTone(a.severity) === 'danger').length;
+  const unacknowledged = openAlerts.filter(a => !a.acknowledged_at).length;
+  const recentAlerts = [...alerts].sort((a, b) => ts(b.created_at) - ts(a.created_at)).slice(0, 6);
+
+  const typeCounts = vehicles.reduce((acc, v) => { const k = v.vehicle_type || 'other'; acc[k] = (acc[k] || 0) + 1; return acc; }, {});
+  const typeSummary = Object.entries(typeCounts).sort((a, b) => b[1] - a[1]).slice(0, 3)
+    .map(([type, n]) => `${n} ${type}${n === 1 ? '' : 's'}`).join(' · ');
+  const recentVehicles = [...vehicles].sort((a, b) => ts(b.last_seen_at) - ts(a.last_seen_at)).slice(0, 8);
+  const topRoutes = (Array.isArray(trafficAnalytics?.popular_routes) ? trafficAnalytics.popular_routes : []).slice(0, 5);
+  const maxRoute = Math.max(1, ...topRoutes.map(r => Number(r.count) || 0));
+
+  const unavailable = (label) => <span className="dash-unavailable"><CircleSlash size={14} aria-hidden="true" /> {label} unavailable</span>;
 
   return (
-    <div className="dashboard">
-      <div className="dashboard-header">
-        <h2>Overview</h2>
-        <p>Real-time city surveillance metrics and network status.</p>
+    <div className="page dashboard">
+      <PageHeader
+        eyebrow="Command center"
+        title="Traffic operations overview"
+        description="Network-wide vehicle detections, camera health and open alerts across the monitored corridor."
+        actions={(
+          <>
+            <Badge tone="success" dot live>Monitoring</Badge>
+            <span className="dash-updated">
+              <Clock size={14} aria-hidden="true" />
+              {loadedAt ? `Updated ${loadedAt.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}` : 'Loading data…'}
+            </span>
+          </>
+        )}
+      />
+
+      {/* ── KPI tiles ── */}
+      <div className="grid grid-4">
+        <StatCard
+          index={0} tone="accent" icon={Car} title="Vehicles tracked"
+          loading={vehicleState.loading}
+          value={vehicleState.error ? '—' : fmtNumber(vehicles.length)}
+          meta={vehicleState.error ? unavailable('Vehicle list') : (typeSummary || 'No vehicles recorded yet')}
+        />
+        <StatCard
+          index={1} tone="info" icon={Activity} title="Vehicles detected"
+          loading={trafficState.loading}
+          value={trafficState.error ? '—' : fmtNumber(trafficTotal ?? 0)}
+          spark={trafficState.error ? null : hourly.map(h => h.volume)}
+          meta={trafficState.error ? unavailable('Traffic analytics')
+            : peak.volume > 0 ? <>Peak at <strong className="mono">{peak.label}</strong> · {peak.volume} vehicles</> : 'No hourly volume yet'}
+        />
+        <StatCard
+          index={2} tone="success" icon={Cctv} title="Cameras online"
+          loading={cameraState.loading}
+          value={cameraState.error ? '—' : <>{camerasOnline}<small>/ {cameras.length}</small></>}
+          progress={cameras.length ? camerasOnline / cameras.length : null}
+          progressLabel="Share of cameras online"
+          meta={cameraState.error ? unavailable('Camera list')
+            : camerasOnline === cameras.length && cameras.length > 0
+              ? <><CircleCheck size={14} aria-hidden="true" className="dash-ok" /> All cameras reporting</>
+              : `${cameras.length - camerasOnline} offline or degraded`}
+        />
+        <StatCard
+          index={3} tone={criticalOpen > 0 ? 'danger' : 'warning'} icon={Bell} title="Open alerts"
+          loading={alertState.loading}
+          value={alertState.error ? '—' : fmtNumber(openAlerts.length)}
+          meta={alertState.error ? unavailable('Alerts')
+            : <><strong>{criticalOpen}</strong> critical · <strong>{unacknowledged}</strong> unacknowledged</>}
+        />
       </div>
 
-      <div className="stats-grid">
-        {statConfig.map((config, idx) => (
-          <StatCard key={idx} {...config} />
-        ))}
-      </div>
-
-      <div className="dashboard-sections">
-        <section className="dashboard-section main-section">
-          <div className="section-header">
-            <h3>Live Camera Network</h3>
-            <span className="live-indicator"><span className="pulse-dot"></span> LIVE</span>
-          </div>
-          <div className="camera-grid">
-            {DEMO_CAMERAS.map(cam => (
-              <CameraVideoPlaceholder
-                key={cam.cameraId}
-                cameraId={cam.cameraId}
-                location={cam.displayName}
-                status="online"
-                isDemo={true}
-                videoSrc={cam.videoSrc}
-                detections={[]}
-              />
-            ))}
-          </div>
-        </section>
-
-        <section className="dashboard-section side-section">
-          <div className="section-header">
-            <h3>Recent Alerts</h3>
-          </div>
-          {alertsLoading ? (
-            <div className="loading-state">Loading alerts...</div>
-          ) : alertsUnavailable ? (
-            <div className="empty-report">
-              <Bell size={48} className="muted-icon" />
-              <h3>Alerts Temporarily Unavailable</h3>
-              <p>The alerts endpoint returned an error and the dashboard is waiting for backend recovery.</p>
-            </div>
-          ) : alerts.length === 0 ? (
-            <div className="empty-report">
-              <Bell size={48} className="muted-icon" />
-              <h3>No Alerts Returned</h3>
-              <p>The backend returned an empty alerts list.</p>
-            </div>
-          ) : (
-            <div className="alert-mini-list">
-              {alerts.slice(0, 2).map(alert => (
-                <div key={alert.id} className={`alert-mini-card ${alert.severity?.toLowerCase() === 'high' || alert.severity?.toLowerCase() === 'critical' ? 'danger' : 'warning'}`}>
-                  <div className="alert-mini-icon"><AlertTriangle size={16} /></div>
-                  <div className="alert-mini-content">
-                    <h4>{alert.vehicle_id || alert.id}</h4>
-                    <p>{alert.type} • {alert.camera_id}</p>
-                  </div>
-                  <div className="alert-mini-time">
-                    {alert.created_at ? new Date(alert.created_at).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }) : '—'}
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-
-          <div className="section-header" style={{marginTop: '24px'}}>
-            <h3>Traffic Analytics</h3>
-          </div>
-          {trafficLoading ? (
-            <div className="loading-state">Loading analytics...</div>
-          ) : trafficUnavailable ? (
-            <div className="empty-report">
-              <Activity size={48} className="muted-icon" />
-              <h3>Traffic Analytics Temporarily Unavailable</h3>
-              <p>The traffic analytics endpoint returned an error.</p>
-            </div>
-          ) : (
-            <div className="analytics-mini-card">
-              <div className="analytics-mini-row">
-                <span className="analytics-mini-label">Total Vehicles Detected</span>
-                <span className="analytics-mini-value">{trafficVehicleTotal ?? 0}</span>
+      {/* ── Trend + alerts ── */}
+      <div className="dash-row dash-row--wide">
+        <Card index={4} title="Traffic volume by hour" icon={TrendingUp}
+          subtitle="Vehicle detections per hour across all cameras"
+          actions={peak.volume > 0 && <Badge tone="accent">Peak {peak.label}</Badge>}>
+          {trafficState.loading ? <Skeleton height={260} />
+            : trafficState.error ? <Notice tone="warning">Traffic analytics are temporarily unavailable.</Notice>
+            : hourly.every(h => h.volume === 0) ? <EmptyState icon={Activity} title="No detections yet">Hourly volume appears once cameras report vehicles.</EmptyState>
+            : (
+              <div className="dash-chart">
+                <ResponsiveContainer width="100%" height="100%">
+                  <AreaChart data={hourly} margin={{ top: 8, right: 8, left: -18, bottom: 0 }}>
+                    <defs>
+                      <linearGradient id="dashVolume" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor="var(--chart-1)" stopOpacity={0.45} />
+                        <stop offset="100%" stopColor="var(--chart-1)" stopOpacity={0} />
+                      </linearGradient>
+                    </defs>
+                    <CartesianGrid {...GRID_PROPS} />
+                    <XAxis dataKey="label" {...AXIS_PROPS} interval={2} />
+                    <YAxis {...AXIS_PROPS} allowDecimals={false} width={44} />
+                    <Tooltip content={<ChartTooltip />} cursor={{ stroke: 'var(--border-strong)', strokeDasharray: '3 3' }} />
+                    <Area type="monotone" dataKey="volume" name="Vehicles" stroke="var(--chart-1)" strokeWidth={2.25}
+                      fill="url(#dashVolume)" activeDot={{ r: 5, strokeWidth: 2, stroke: 'var(--surface-0)' }} />
+                  </AreaChart>
+                </ResponsiveContainer>
               </div>
-            </div>
-          )}
+            )}
+        </Card>
 
-          <div className="section-header" style={{marginTop: '24px'}}>
-            <h3>Camera Analytics</h3>
-          </div>
-          {cameraAnalyticsLoading ? (
-            <div className="loading-state">Loading camera analytics...</div>
-          ) : cameraAnalyticsUnavailable ? (
-            <div className="empty-report">
-              <AlertTriangle size={48} className="muted-icon" />
-              <h3>Camera Analytics Temporarily Unavailable</h3>
-              <p>The camera analytics endpoint returned an error.</p>
-            </div>
-          ) : (
-            <div className="analytics-mini-card">
-              <div className="analytics-mini-row">
-                <span className="analytics-mini-label">Cameras Reporting</span>
-                <span className="analytics-mini-value">{cameraAnalyticsGroups}</span>
-              </div>
-              {topCamera && (
-                <div className="analytics-mini-row top-camera-row">
-                  <span className="analytics-mini-label">Top Camera</span>
-                  <span className="analytics-mini-value top-camera-value">
-                    {topCamera.id}
-                    <span className="top-camera-count">{topCamera.count} vehicles</span>
-                  </span>
-                </div>
-              )}
-            </div>
-          )}
-        </section>
+        <Card index={5} flush title="Recent alerts" icon={Bell}
+          actions={<Link to="/alerts" className="btn btn--ghost btn--sm">View all <ArrowUpRight size={14} aria-hidden="true" /></Link>}>
+          {alertState.loading ? <div className="dash-pad"><SkeletonRows rows={5} height={40} /></div>
+            : alertState.error ? <div className="dash-pad"><Notice tone="warning">Alerts are temporarily unavailable. The list will return when the backend recovers.</Notice></div>
+            : recentAlerts.length === 0 ? <EmptyState icon={CircleCheck} title="No alerts">Nothing needs attention right now.</EmptyState>
+            : (
+              <ul className="dash-alerts">
+                {recentAlerts.map(alert => {
+                  const tone = severityTone(alert.severity);
+                  const Icon = SEVERITY_ICON[tone];
+                  return (
+                    <li key={alert.id} className={`dash-alert dash-alert--${tone}`}>
+                      <span className="dash-alert__icon"><Icon size={16} aria-hidden="true" /></span>
+                      <div className="dash-alert__body">
+                        <div className="dash-alert__top">
+                          <strong>{humanize(alert.type)}</strong>
+                          <time className="mono" dateTime={alert.created_at}>{fmtAgo(alert.created_at)}</time>
+                        </div>
+                        <p>{alert.message || alert.vehicle_id || alert.id}</p>
+                        <div className="dash-alert__meta">
+                          <Badge tone={tone}>{alert.severity || 'info'}</Badge>
+                          <span className="dash-alert__cam"><span className="mono">{alert.camera_id || '—'}</span>{cameraNames[alert.camera_id] ? ` · ${cameraNames[alert.camera_id]}` : ''}</span>
+                          {alert.resolved_at ? <Badge tone="success">Resolved</Badge> : alert.acknowledged_at ? <Badge>Acknowledged</Badge> : <Badge tone="accent">New</Badge>}
+                        </div>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+        </Card>
       </div>
+
+      {/* ── Per-camera volume + camera status ── */}
+      <div className="dash-row">
+        <Card index={6} title="Detections by camera" icon={Cctv} subtitle="Vehicles recorded per camera">
+          {cameraAnalyticsState.loading ? <Skeleton height={280} />
+            : cameraAnalyticsState.error ? <Notice tone="warning">Camera analytics are temporarily unavailable.</Notice>
+            : perCamera.length === 0 ? <EmptyState icon={Cctv} title="No camera analytics">Counts appear once cameras report detections.</EmptyState>
+            : (
+              <div className="dash-chart dash-chart--bars" style={{ height: Math.max(220, perCamera.length * 36 + 24) }}>
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={perCamera} layout="vertical" margin={{ top: 0, right: 24, left: 0, bottom: 0 }} barCategoryGap={8}>
+                    <CartesianGrid {...GRID_PROPS} horizontal={false} vertical />
+                    <XAxis type="number" {...AXIS_PROPS} allowDecimals={false} />
+                    <YAxis type="category" dataKey="name" {...AXIS_PROPS} tick={{ ...AXIS_PROPS.tick, fontFamily: 'var(--font-sans)', fill: 'var(--text-2)' }} width={130} />
+                    <Tooltip content={<ChartTooltip labelFormatter={(label, payload) => `${label} · ${payload?.[0]?.payload?.id ?? ''}`} />} cursor={CURSOR_FILL} />
+                    <Bar dataKey="count" name="Vehicles" radius={[0, 6, 6, 0]} maxBarSize={22}>
+                      {perCamera.map((c, i) => <Cell key={c.id} fill={i === 0 ? 'var(--chart-1)' : 'rgba(56, 189, 248, 0.45)'} />)}
+                    </Bar>
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            )}
+        </Card>
+
+        <Card index={7} flush title="Camera status" icon={MonitorPlay}
+          actions={<Link to="/cameras" className="btn btn--ghost btn--sm">Manage <ArrowUpRight size={14} aria-hidden="true" /></Link>}>
+          {cameraState.loading ? <div className="dash-pad"><SkeletonRows rows={6} height={28} /></div>
+            : cameraState.error ? <div className="dash-pad"><Notice tone="warning">The camera list is temporarily unavailable.</Notice></div>
+            : cameras.length === 0 ? <EmptyState icon={Cctv} title="No cameras registered">Add a camera to start monitoring.</EmptyState>
+            : (
+              <ul className="dash-cams">
+                {cameras.map(cam => {
+                  const id = cam.id ?? cam.camera_id;
+                  const online = String(cam.status || '').toLowerCase() === 'online';
+                  const count = Number(camerasObj[id]) || 0;
+                  return (
+                    <li key={id} className="dash-cam">
+                      <span className={`dash-cam__state ${online ? 'is-online' : 'is-offline'}`} aria-hidden="true"><Cctv size={16} /></span>
+                      <div className="dash-cam__id">
+                        <strong>{cam.name || id}</strong>
+                        <span className="mono">{id}{cam.location ? ` · ${cam.location}` : ''}</span>
+                      </div>
+                      <div className="dash-cam__load" title={`${count} vehicles`}>
+                        <span className="dash-cam__bar"><span style={{ width: `${(count / maxPerCamera) * 100}%` }} /></span>
+                        <span className="mono">{count}</span>
+                      </div>
+                      <Badge tone={online ? 'success' : 'danger'} dot live={online}>{online ? 'Online' : (cam.status || 'Offline')}</Badge>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+        </Card>
+      </div>
+
+      {/* ── Recent vehicles + top routes ── */}
+      <div className="dash-row dash-row--wide">
+        <Card index={8} flush title="Recently seen vehicles" icon={Car}
+          actions={<Link to="/evidence" className="btn btn--ghost btn--sm">Search evidence <ArrowUpRight size={14} aria-hidden="true" /></Link>}>
+          {vehicleState.loading ? <div className="dash-pad"><SkeletonRows rows={6} height={28} /></div>
+            : vehicleState.error ? <div className="dash-pad"><Notice tone="warning">The vehicle list is temporarily unavailable.</Notice></div>
+            : recentVehicles.length === 0 ? <EmptyState icon={Car} title="No vehicles yet">Vehicles appear here as plates are read.</EmptyState>
+            : (
+              <div className="table-wrap">
+                <table className="table dash-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">Plate</th>
+                      <th scope="col">Vehicle</th>
+                      <th scope="col" className="dash-hide-sm">Type</th>
+                      <th scope="col" className="dash-hide-sm">Last camera</th>
+                      <th scope="col" className="num">Last seen</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {recentVehicles.map(v => (
+                      <tr key={v.id}>
+                        <td><Plate value={v.plate_number} /></td>
+                        <td>
+                          <div className="dash-veh">
+                            {v.color && <span className="dash-swatch" style={{ '--swatch': v.color }} title={v.color} aria-hidden="true" />}
+                            <span>{[v.make, v.model].filter(Boolean).join(' ') || '—'}</span>
+                          </div>
+                        </td>
+                        <td className="dash-hide-sm"><span className="dash-type">{v.vehicle_type || '—'}</span></td>
+                        <td className="dash-hide-sm">{v.last_camera_id ? <span>{camName(v.last_camera_id)} <span className="mono muted">{v.last_camera_id}</span></span> : <span className="muted">—</span>}</td>
+                        <td className="num muted">{fmtAgo(v.last_seen_at)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+        </Card>
+
+        <Card index={9} title="Busiest routes" icon={RouteIcon} subtitle="Camera-to-camera transitions"
+          actions={<Link to="/analytics" className="btn btn--ghost btn--sm">Analytics <ArrowUpRight size={14} aria-hidden="true" /></Link>}>
+          {trafficState.loading ? <SkeletonRows rows={5} height={32} />
+            : trafficState.error ? <Notice tone="warning">Route analytics are temporarily unavailable.</Notice>
+            : topRoutes.length === 0 ? <EmptyState icon={RouteIcon} title="No routes yet">Routes appear once vehicles pass two cameras.</EmptyState>
+            : (
+              <ol className="dash-routes">
+                {topRoutes.map((r, i) => (
+                  <li key={`${r.from}-${r.to}`}>
+                    <span className="dash-routes__rank mono">{i + 1}</span>
+                    <div className="dash-routes__body">
+                      <div className="dash-routes__names">
+                        <span>{camName(r.from)}</span>
+                        <ArrowUpRight size={14} aria-hidden="true" className="dash-routes__arrow" />
+                        <span>{camName(r.to)}</span>
+                      </div>
+                      <div className="dash-routes__bar"><span style={{ width: `${(Number(r.count) / maxRoute) * 100}%` }} /></div>
+                    </div>
+                    <span className="dash-routes__count mono">{r.count}</span>
+                  </li>
+                ))}
+              </ol>
+            )}
+        </Card>
+      </div>
+
+      {/* ── Demo feeds ── */}
+      <Card index={10} title="Camera feeds" icon={MonitorPlay}
+        subtitle="Recorded footage from the demo cameras, available for on-demand ANPR analysis"
+        actions={<><Badge tone="warning">Demo footage</Badge><Link to="/live" className="btn btn--ghost btn--sm">Open live feed <ArrowUpRight size={14} aria-hidden="true" /></Link></>}>
+        <div className="dash-feeds">
+          {DEMO_CAMERAS.map(cam => (
+            <CameraVideoPlaceholder
+              key={cam.cameraId}
+              cameraId={cam.cameraId}
+              location={cam.displayName}
+              status="online"
+              isDemo={true}
+              videoSrc={cam.videoSrc}
+              detections={[]}
+            />
+          ))}
+        </div>
+      </Card>
     </div>
   );
 };

@@ -1,5 +1,5 @@
-import React, { useState, lazy, Suspense } from 'react';
-import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
+import { useEffect, useState, lazy, Suspense } from 'react';
+import { BrowserRouter as Router, Routes, Route, useLocation } from 'react-router-dom';
 import Sidebar from './components/Sidebar/Sidebar';
 import Topbar from './components/Topbar/Topbar';
 const Dashboard = lazy(() => import('./pages/Dashboard/Dashboard'));
@@ -21,27 +21,56 @@ const Audit = lazy(() => import('./pages/Audit/Audit'));
 const Retention = lazy(() => import('./pages/Retention/Retention'));
 import './App.css';
 
-function App() {
-  const [sidebarOpen, setSidebarOpen] = useState(false);
+const COLLAPSE_KEY = 'anpr:sidebar-collapsed';
 
-  const toggleSidebar = () => {
-    setSidebarOpen(!sidebarOpen);
+function PageFallback() {
+  return (
+    <div className="page-loading" role="status">
+      <span className="spinner" aria-hidden="true" />
+      <span>Loading page…</span>
+    </div>
+  );
+}
+
+function Shell() {
+  const location = useLocation();
+  const [collapsed, setCollapsed] = useState(() => {
+    try { return localStorage.getItem(COLLAPSE_KEY) === '1'; } catch { return false; }
+  });
+  const [navOpen, setNavOpen] = useState(false);
+
+  // Close the off-canvas navigation after every route change.
+  const [lastPath, setLastPath] = useState(location.pathname);
+  if (lastPath !== location.pathname) {
+    setLastPath(location.pathname);
+    setNavOpen(false);
+  }
+
+  useEffect(() => {
+    if (!navOpen) return undefined;
+    const onKey = (event) => { if (event.key === 'Escape') setNavOpen(false); };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [navOpen]);
+
+  const toggleCollapsed = () => {
+    setCollapsed(value => {
+      const next = !value;
+      try { localStorage.setItem(COLLAPSE_KEY, next ? '1' : '0'); } catch { /* storage unavailable */ }
+      return next;
+    });
   };
 
   return (
-    <Router>
-      <div className="app-container">
-        <Sidebar 
-          isOpen={sidebarOpen} 
-          onMouseEnter={() => setSidebarOpen(true)}
-          onMouseLeave={() => setSidebarOpen(false)}
-        />
-        
-        <main className="main-content">
-          <Topbar toggleSidebar={toggleSidebar} />
-          
-          <div className="page-content">
-            <Suspense fallback={<p role="status">Loading page…</p>}>
+    <div className={`app-shell ${collapsed ? 'app-shell--collapsed' : ''}`}>
+      <a href="#main-content" className="skip-link">Skip to content</a>
+      <Sidebar collapsed={collapsed} onToggleCollapse={toggleCollapsed} mobileOpen={navOpen} onClose={() => setNavOpen(false)} />
+
+      <div className="app-main">
+        <Topbar onOpenNav={() => setNavOpen(true)} navOpen={navOpen} />
+
+        <main className="app-content" id="main-content" tabIndex={-1}>
+          <Suspense fallback={<PageFallback />}>
             <Routes>
               <Route path="/" element={<Dashboard />} />
               <Route path="/live" element={<LiveFeed />} />
@@ -61,10 +90,17 @@ function App() {
               <Route path="/audit" element={<Audit />} />
               <Route path="/retention" element={<Retention />} />
             </Routes>
-            </Suspense>
-          </div>
+          </Suspense>
         </main>
       </div>
+    </div>
+  );
+}
+
+function App() {
+  return (
+    <Router>
+      <Shell />
     </Router>
   );
 }

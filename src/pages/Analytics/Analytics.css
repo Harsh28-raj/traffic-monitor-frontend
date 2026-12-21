@@ -1,149 +1,33 @@
-.analytics-page {
-  padding: 24px;
-  animation: fadeIn 0.3s ease;
-}
+/* Analytics page layout. Cards, tiles and states come from the shared UI layer. */
+.an-row { display: grid; gap: var(--sp-4); grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; }
+.an-row > .card:only-child { grid-column: 1 / -1; }
 
-/* ── Summary strip ── */
-.analytics-summary-strip {
-  display: flex;
-  gap: 16px;
-  margin-bottom: 24px;
-  flex-wrap: wrap;
-}
+.an-chart { height: 300px; width: 100%; }
+.an-chart--tall { height: 320px; }
 
-.summary-item {
-  flex: 1;
-  min-width: 200px;
-  background-color: var(--bg-card);
-  border: 1px solid var(--border-color);
-  border-radius: 10px;
-  padding: 16px 20px;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
+/* Donut + legend */
+.an-donut { display: grid; grid-template-columns: minmax(180px, 1fr) minmax(0, 1fr); gap: var(--sp-5); align-items: center; }
+.an-donut__chart { position: relative; height: 260px; }
+.an-donut__center {
+  position: absolute; inset: 0; display: grid; place-content: center; text-align: center; pointer-events: none;
 }
-
-.summary-label {
-  font-size: 12px;
-  color: var(--text-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
+.an-donut__center strong { font-size: var(--fs-2xl); font-weight: 600; letter-spacing: -0.02em; line-height: 1; }
+.an-donut__center span { font-size: var(--fs-xs); color: var(--text-3); margin-top: 4px; text-transform: uppercase; letter-spacing: 0.08em; }
+.an-legend { list-style: none; display: grid; gap: 6px; }
+.an-legend li {
+  display: grid; grid-template-columns: 10px minmax(0, 1fr) auto 3.5ch; align-items: center; gap: 10px;
+  padding: 6px 10px; border-radius: var(--radius-sm); font-size: var(--fs-sm); transition: background var(--dur-fast);
 }
+.an-legend li:hover { background: var(--surface-3); }
+.an-legend__swatch { width: 10px; height: 10px; border-radius: 3px; }
+.an-legend__name { color: var(--text); }
+.an-legend__val { font-weight: 600; }
+.an-legend__pct { color: var(--text-3); text-align: right; font-family: var(--font-mono); font-size: var(--fs-xs); }
 
-.summary-value {
-  font-size: 18px;
-  font-weight: 600;
-  color: var(--text-primary);
+@media (max-width: 1100px) {
+  .an-row { grid-template-columns: minmax(0, 1fr); }
 }
-
-.summary-value.loading-inline {
-  color: var(--color-primary);
-  font-size: 14px;
-}
-
-.summary-value.error-inline {
-  color: var(--color-danger);
-  font-size: 14px;
-}
-
-/* ── Error banner (isolated per endpoint) ── */
-.analytics-error-banner {
-  background-color: rgba(251, 113, 133, 0.1);
-  border: 1px solid rgba(251, 113, 133, 0.3);
-  border-radius: 8px;
-  padding: 12px 16px;
-  margin-bottom: 20px;
-  font-size: 14px;
-  color: var(--color-danger, #FB7185);
-}
-
-/* ── Chart state messages ── */
-.chart-loading,
-.chart-error,
-.chart-empty {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: 200px;
-  font-size: 14px;
-  border-radius: 8px;
-}
-
-.chart-loading {
-  color: var(--color-primary);
-}
-
-.chart-error {
-  color: var(--color-danger, #FB7185);
-  background-color: rgba(251, 113, 133, 0.05);
-}
-
-.chart-empty {
-  color: var(--text-muted);
-  background-color: var(--bg-secondary);
-}
-
-.charts-grid {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 24px;
-}
-
-.chart-card {
-  background-color: var(--bg-card);
-  border: 1px solid var(--border-color);
-  border-radius: 12px;
-  padding: 24px;
-  display: flex;
-  flex-direction: column;
-}
-
-.chart-card.wide {
-  grid-column: span 2;
-}
-
-.chart-card h3 {
-  margin: 0 0 24px 0;
-  font-size: 16px;
-  color: var(--text-primary);
-  font-weight: 600;
-}
-
-.chart-wrapper {
-  height: 300px;
-  width: 100%;
-}
-
-/* Custom Tooltip */
-.custom-tooltip {
-  background-color: var(--bg-card);
-  border: 1px solid var(--border-color);
-  padding: 12px;
-  border-radius: 8px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
-}
-
-.custom-tooltip .label {
-  margin: 0 0 8px 0;
-  font-weight: 600;
-  color: var(--text-primary);
-}
-
-.custom-tooltip .desc {
-  margin: 0;
-  font-size: 14px;
-}
-
-/* Override recharts internal legend styling */
-.recharts-legend-item-text {
-  color: var(--text-muted) !important;
-}
-
-@media (max-width: 1024px) {
-  .chart-card.wide {
-    grid-column: span 1;
-  }
-  .charts-grid {
-    grid-template-columns: 1fr;
-  }
+@media (max-width: 560px) {
+  .an-donut { grid-template-columns: minmax(0, 1fr); }
+  .an-chart { height: 260px; }
 }

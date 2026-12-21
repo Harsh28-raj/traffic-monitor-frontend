@@ -1,10 +1,17 @@
-import React, { useEffect, useState } from 'react';
-import { request } from '../../api/client';
+import { useEffect, useState } from 'react';
 import { NavLink } from 'react-router-dom';
-import { LayoutDashboard, Video, Map, BarChart3, Bell, ShieldAlert, FileText, MessageSquare, ShieldCheck, ScanLine } from 'lucide-react';
+import { ShieldCheck, PanelLeftClose, PanelLeftOpen, X } from 'lucide-react';
+import { request } from '../../api/client';
+import { NAV_GROUPS } from './navConfig';
 import './Sidebar.css';
 
-const Sidebar = ({ isOpen, onMouseEnter, onMouseLeave }) => {
+const READINESS = {
+  'Checking API': { tone: 'checking', label: 'Checking server', detail: 'Contacting API…' },
+  'API ready': { tone: 'ready', label: 'Systems online', detail: 'API and database ready' },
+  'API unavailable': { tone: 'down', label: 'Server unavailable', detail: 'Retrying every 30 s' },
+};
+
+const Sidebar = ({ collapsed, onToggleCollapse, mobileOpen, onClose }) => {
   const [readiness, setReadiness] = useState('Checking API');
   useEffect(() => {
     let active = true, inFlight = false, controller;
@@ -22,91 +29,74 @@ const Sidebar = ({ isOpen, onMouseEnter, onMouseLeave }) => {
     check(); const timer = setInterval(check, 30000);
     return () => { active = false; clearInterval(timer); controller?.abort(); };
   }, []);
-  return (
-    <aside 
-      className={`sidebar ${isOpen ? 'open' : ''}`}
-      onMouseEnter={onMouseEnter}
-      onMouseLeave={onMouseLeave}
-    >
-      <div className="sidebar-header">
-        <ShieldCheck className="sidebar-logo" size={28} />
-        <div className="sidebar-brand">
-          <h2>Urban AI</h2>
-          <p>Command Center</p>
-        </div>
-      </div>
-      
-      <nav className="sidebar-nav">
-        <NavLink aria-label="Evidence Retention" title="Evidence Retention" to="/retention" className={({isActive}) => isActive ? "nav-item active" : "nav-item"}>
-          <FileText size={20}/><span>Evidence Retention</span>
-        </NavLink>
-        <NavLink aria-label="Access Audit" title="Access Audit" to="/audit" className={({isActive}) => isActive ? "nav-item active" : "nav-item"}>
-          <ShieldCheck size={20} /><span>Access Audit</span>
-        </NavLink>
-        <NavLink aria-label="Watchlist" title="Watchlist" to="/watchlist" className={({isActive}) => isActive ? "nav-item active" : "nav-item"}>
-          <ShieldAlert size={20} /><span>Watchlist</span>
-        </NavLink>
-        <NavLink aria-label="Calibration" title="Calibration" to="/calibration" className={({isActive}) => isActive ? "nav-item active" : "nav-item"}>
-          <ScanLine size={20} /><span>Calibration</span>
-        </NavLink>
-        <NavLink aria-label="Evidence Search" title="Evidence Search" to="/evidence" className={({isActive}) => isActive ? "nav-item active" : "nav-item"}>
-          <FileText size={20} /><span>Evidence Search</span>
-        </NavLink>
-        <NavLink aria-label="Processing" title="Processing" to="/processing" className={({isActive}) => isActive ? "nav-item active" : "nav-item"}>
-          <BarChart3 size={20} /><span>Processing</span>
-        </NavLink>
-        <NavLink aria-label="Camera Map" title="Camera Map" to="/camera-map" className={({isActive}) => isActive ? "nav-item active" : "nav-item"}>
-          <Map size={20} /><span>Camera Map</span>
-        </NavLink>
-        <NavLink aria-label="OCR Review" title="OCR Review" to="/ocr-review" className={({isActive}) => isActive ? "nav-item active" : "nav-item"}>
-          <ScanLine size={20} />
-          <span>OCR Review</span>
-        </NavLink>
-        <NavLink aria-label="Overview" title="Overview" to="/" className={({isActive}) => isActive ? "nav-item active" : "nav-item"}>
-          <LayoutDashboard size={20} />
-          <span>Overview</span>
-        </NavLink>
-        <NavLink aria-label="Live Cameras" title="Live Cameras" to="/live" className={({isActive}) => isActive ? "nav-item active" : "nav-item"}>
-          <Video size={20} />
-          <span>Live Cameras</span>
-        </NavLink>
-        <NavLink aria-label="Vehicle Tracking" title="Vehicle Tracking" to="/vehicles" className={({isActive}) => isActive ? "nav-item active" : "nav-item"}>
-          <Map size={20} />
-          <span>Vehicle Tracking</span>
-        </NavLink>
-        <NavLink aria-label="Traffic Analytics" title="Traffic Analytics" to="/analytics" className={({isActive}) => isActive ? "nav-item active" : "nav-item"}>
-          <BarChart3 size={20} />
-          <span>Traffic Analytics</span>
-        </NavLink>
-        <NavLink aria-label="Alerts" title="Alerts" to="/alerts" className={({isActive}) => isActive ? "nav-item active" : "nav-item"}>
-          <Bell size={20} />
-          <span>Alerts</span>
-        </NavLink>
-        <NavLink aria-label="Camera Health" title="Camera Health" to="/cameras" className={({isActive}) => isActive ? "nav-item active" : "nav-item"}>
-          <ShieldAlert size={20} />
-          <span>Camera Health</span>
-        </NavLink>
-        <NavLink aria-label="Reports" title="Reports" to="/reports" className={({isActive}) => isActive ? "nav-item active" : "nav-item"}>
-          <FileText size={20} />
-          <span>Reports</span>
-        </NavLink>
-        <NavLink aria-label="AI Query" title="AI Query" to="/chat" className={({isActive}) => isActive ? "nav-item active" : "nav-item"}>
-          <MessageSquare size={20} />
-          <span>AI Query</span>
-        </NavLink>
-        <NavLink aria-label="Video Analysis" title="Video Analysis" to="/video" className={({isActive}) => isActive ? "nav-item active" : "nav-item"}>
-          <ScanLine size={20} />
-          <span>Video Analysis</span>
-        </NavLink>
-      </nav>
 
-      <div className="sidebar-footer">
-        <div className="system-status" title={readiness}>
-          <div className={`status-indicator ${readiness === 'API ready' ? 'pulse' : 'api-unavailable'}`}></div>
-          <span>{readiness}</span>
+  const status = READINESS[readiness];
+  const classes = ['sidebar', collapsed && 'sidebar--collapsed', mobileOpen && 'sidebar--open'].filter(Boolean).join(' ');
+
+  return (
+    <>
+      <div className={`sidebar-scrim ${mobileOpen ? 'is-visible' : ''}`} onClick={onClose} aria-hidden="true" />
+      <aside className={classes} id="app-sidebar" aria-label="Primary">
+        <div className="sidebar__header">
+          <NavLink to="/" className="sidebar__brand" aria-label="Urban AI — go to dashboard" title="Urban AI Command Center">
+            <span className="sidebar__mark" aria-hidden="true"><ShieldCheck size={20} /></span>
+            <span className="sidebar__brand-text">
+              <strong>Urban AI</strong>
+              <span>Traffic Command Center</span>
+            </span>
+          </NavLink>
+          <button type="button" className="sidebar__close btn btn--ghost btn--icon" onClick={onClose} aria-label="Close navigation">
+            <X size={18} aria-hidden="true" />
+          </button>
         </div>
-      </div>
-    </aside>
+
+        <nav className="sidebar__nav">
+          {NAV_GROUPS.map(group => (
+            <div className="sidebar__group" key={group.label} role="group" aria-labelledby={`nav-${group.label}`}>
+              <div className="sidebar__group-label" id={`nav-${group.label}`}>{group.label}</div>
+              <ul>
+                {group.items.map(({ to, label, icon: Icon }) => (
+                  <li key={to}>
+                    <NavLink
+                      to={to}
+                      end={to === '/'}
+                      title={collapsed ? label : undefined}
+                      aria-label={collapsed ? label : undefined}
+                      className={({ isActive }) => `sidebar__link${isActive ? ' is-active' : ''}`}
+                    >
+                      <Icon size={18} aria-hidden="true" className="sidebar__icon" />
+                      <span className="sidebar__label">{label}</span>
+                    </NavLink>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </nav>
+
+        <div className="sidebar__footer">
+          <div className={`sidebar__status sidebar__status--${status.tone}`} role="status" title={`${status.label} — ${status.detail}`}>
+            <span className={`dot ${status.tone === 'ready' ? 'dot--live' : ''}`} aria-hidden="true" />
+            <span className="sidebar__status-text">
+              <strong>{status.label}</strong>
+              <span>{status.detail}</span>
+            </span>
+          </div>
+          <button
+            type="button"
+            className="sidebar__collapse btn btn--ghost btn--sm"
+            onClick={onToggleCollapse}
+            aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            aria-expanded={!collapsed}
+            aria-controls="app-sidebar"
+            title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          >
+            {collapsed ? <PanelLeftOpen size={18} aria-hidden="true" /> : <PanelLeftClose size={18} aria-hidden="true" />}
+            <span className="sidebar__label">Collapse</span>
+          </button>
+        </div>
+      </aside>
+    </>
   );
 };
 
