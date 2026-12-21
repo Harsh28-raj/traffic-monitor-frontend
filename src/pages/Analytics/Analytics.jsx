@@ -130,7 +130,7 @@ const Analytics = () => {
           icon={BarChart3} emptyTitle="No peak-hour data" emptyText="Hourly volume appears once cameras report vehicles.">
           <div className="an-chart an-chart--tall">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={hourly} margin={{ top: 12, right: 8, left: 0, bottom: 0 }} barCategoryGap="18%">
+              <BarChart data={hourly} margin={{ top: 12, right: 16, left: 0, bottom: 0 }} barCategoryGap="18%">
                 <CartesianGrid {...GRID_PROPS} />
                 <XAxis dataKey="label" {...AXIS_PROPS} minTickGap={16} />
                 <YAxis {...AXIS_PROPS} allowDecimals={false} width={36} />

@@ -102,3 +102,6 @@
 .dash-lastcam { display: flex; flex-direction: column; line-height: 1.3; white-space: nowrap; }
 .dash-lastcam .mono { font-size: var(--fs-xs); }
 .dash-table .dash-veh span:last-child { overflow: hidden; text-overflow: ellipsis; max-width: 22ch; }
+.dash-row > .card:has(.dash-chart) { display: flex; flex-direction: column; }
+.dash-row .dash-chart { flex: 1; height: auto; min-height: 280px; }
+@media (max-width: 760px) { .dash-row .dash-chart { min-height: 230px; } }
