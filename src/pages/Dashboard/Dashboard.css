@@ -43,8 +43,9 @@
 .dash-cam:last-child { border-bottom: none; }
 .dash-cam:hover { background: rgba(27, 37, 64, 0.5); }
 .dash-cam__state { width: 32px; height: 32px; border-radius: var(--radius-sm); display: grid; place-items: center; }
-.dash-cam__state.is-online { background: var(--success-soft); color: var(--success); }
-.dash-cam__state.is-offline { background: var(--danger-soft); color: var(--danger); }
+.dash-cam__state--success { background: var(--success-soft); color: var(--success); }
+.dash-cam__state--warning { background: var(--warning-soft); color: var(--warning); }
+.dash-cam__state--danger { background: var(--danger-soft); color: var(--danger); }
 .dash-cam__id { min-width: 0; }
 .dash-cam__id strong { display: block; font-weight: 600; font-size: var(--fs-md); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .dash-cam__id span { display: block; font-size: var(--fs-xs); color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -61,7 +62,8 @@
 .dash-table td { padding-top: 10px; padding-bottom: 10px; }
 .dash-veh { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
 .dash-swatch { width: 12px; height: 12px; border-radius: 50%; flex: none; background: var(--swatch); box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.25) inset, 0 0 0 1px rgba(0, 0, 0, 0.4); }
-.dash-type { text-transform: capitalize; color: var(--text-2); }
+.dash-veh__text { display: flex; flex-direction: column; min-width: 0; line-height: 1.3; }
+.dash-type { text-transform: capitalize; color: var(--text-3); font-size: var(--fs-xs); }
 
 /* Top routes */
 .dash-routes { list-style: none; display: grid; gap: var(--sp-3); }
@@ -101,7 +103,7 @@
 .dash-chart--bars { flex: 1; }
 .dash-lastcam { display: flex; flex-direction: column; line-height: 1.3; white-space: nowrap; }
 .dash-lastcam .mono { font-size: var(--fs-xs); }
-.dash-table .dash-veh span:last-child { overflow: hidden; text-overflow: ellipsis; max-width: 22ch; }
+.dash-table .dash-veh__name { overflow: hidden; text-overflow: ellipsis; max-width: 22ch; }
 .dash-row > .card:has(.dash-chart) { display: flex; flex-direction: column; }
 .dash-row .dash-chart { flex: 1; height: auto; min-height: 280px; }
 @media (max-width: 760px) { .dash-row .dash-chart { min-height: 230px; } }

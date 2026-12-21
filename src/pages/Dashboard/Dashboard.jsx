@@ -128,7 +128,7 @@ const Dashboard = () => {
   const maxPerCamera = Math.max(1, ...perCamera.map(c => c.count));
 
   const openAlerts = alerts.filter(a => !a.resolved_at);
-  const criticalOpen = openAlerts.filter(a => severityTone(a.severity) === 'danger').length;
+  const criticalOpen = openAlerts.filter(a => String(a.severity || '').toLowerCase() === 'critical').length;
   const unacknowledged = openAlerts.filter(a => !a.acknowledged_at).length;
   const recentAlerts = [...alerts].sort((a, b) => ts(b.created_at) - ts(a.created_at)).slice(0, 6);
 
@@ -289,11 +289,13 @@ const Dashboard = () => {
               <ul className="dash-cams">
                 {cameras.map(cam => {
                   const id = cam.id ?? cam.camera_id;
-                  const online = String(cam.status || '').toLowerCase() === 'online';
+                  const status = String(cam.status || 'offline').toLowerCase();
+                  const online = status === 'online';
+                  const tone = online ? 'success' : status === 'degraded' ? 'warning' : 'danger';
                   const count = Number(camerasObj[id]) || 0;
                   return (
                     <li key={id} className="dash-cam">
-                      <span className={`dash-cam__state ${online ? 'is-online' : 'is-offline'}`} aria-hidden="true"><Cctv size={16} /></span>
+                      <span className={`dash-cam__state dash-cam__state--${tone}`} aria-hidden="true"><Cctv size={16} /></span>
                       <div className="dash-cam__id">
                         <strong>{cam.name || id}</strong>
                         <span className="mono">{id}{cam.location ? ` · ${cam.location}` : ''}</span>
@@ -302,7 +304,7 @@ const Dashboard = () => {
                         <span className="dash-cam__bar"><span style={{ width: `${(count / maxPerCamera) * 100}%` }} /></span>
                         <span className="mono">{count}</span>
                       </div>
-                      <Badge tone={online ? 'success' : 'danger'} dot live={online}>{online ? 'Online' : (cam.status || 'Offline')}</Badge>
+                      <Badge tone={tone} dot live={online}>{humanize(status)}</Badge>
                     </li>
                   );
                 })}
@@ -325,7 +327,6 @@ const Dashboard = () => {
                     <tr>
                       <th scope="col">Plate</th>
                       <th scope="col">Vehicle</th>
-                      <th scope="col" className="dash-hide-sm">Type</th>
                       <th scope="col" className="dash-hide-sm">Last camera</th>
                       <th scope="col" className="num">Last seen</th>
                     </tr>
@@ -337,10 +338,12 @@ const Dashboard = () => {
                         <td>
                           <div className="dash-veh">
                             {v.color && <span className="dash-swatch" style={{ '--swatch': v.color }} title={v.color} aria-hidden="true" />}
-                            <span>{[v.make, v.model].filter(Boolean).join(' ') || '—'}</span>
+                            <span className="dash-veh__text">
+                              <span className="dash-veh__name">{[v.make, v.model].filter(Boolean).join(' ') || '—'}</span>
+                              <span className="dash-type">{v.vehicle_type || '—'}</span>
+                            </span>
                           </div>
                         </td>
-                        <td className="dash-hide-sm"><span className="dash-type">{v.vehicle_type || '—'}</span></td>
                         <td className="dash-hide-sm">{v.last_camera_id ? <span className="dash-lastcam"><span>{camName(v.last_camera_id)}</span><span className="mono muted">{v.last_camera_id}</span></span> : <span className="muted">—</span>}</td>
                         <td className="num muted">{fmtAgo(v.last_seen_at)}</td>
                       </tr>
