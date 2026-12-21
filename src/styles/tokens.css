@@ -1,0 +1,100 @@
+/* Design tokens: dark operations console.
+   Palette from the ui-ux-pro-max "Traffic Monitor" design system (slate surfaces,
+   status green/amber/red) with the product's existing cyan as the brand accent.
+   Typography: Fira Sans for UI text, Fira Code for plates, IDs, numbers, times. */
+@import url('https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&family=Fira+Sans:wght@400;500;600;700&display=swap');
+
+:root {
+  color-scheme: dark;
+
+  /* Surfaces */
+  --surface-0: #080d1a;            /* app background */
+  --surface-1: #0f172a;            /* sidebar, topbar */
+  --surface-2: #131c31;            /* cards */
+  --surface-3: #1b2540;            /* raised: inputs, hover rows */
+  --surface-glass: rgba(19, 28, 49, 0.72);
+  --border: #26324d;
+  --border-strong: #3a4a6b;
+
+  /* Text (all >= 4.5:1 on --surface-2) */
+  --text: #f1f5f9;
+  --text-2: #b6c2d6;
+  --text-3: #8b9ab3;
+
+  /* Brand and status */
+  --accent: #38bdf8;
+  --accent-strong: #0ea5e9;
+  --accent-soft: rgba(56, 189, 248, 0.14);
+  --on-accent: #04111d;
+  --success: #22c55e;
+  --success-soft: rgba(34, 197, 94, 0.14);
+  --warning: #f59e0b;
+  --warning-soft: rgba(245, 158, 11, 0.14);
+  --danger: #ef4444;
+  --danger-soft: rgba(239, 68, 68, 0.14);
+  --info: #a78bfa;
+  --info-soft: rgba(167, 139, 250, 0.14);
+
+  /* Chart series (distinguishable in dark mode) */
+  --chart-1: #38bdf8;
+  --chart-2: #22c55e;
+  --chart-3: #f59e0b;
+  --chart-4: #a78bfa;
+  --chart-5: #f472b6;
+  --chart-6: #2dd4bf;
+
+  /* Type */
+  --font-sans: 'Fira Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'Fira Code', ui-monospace, 'Cascadia Code', Consolas, monospace;
+  --fs-xs: 0.75rem;   /* 12 */
+  --fs-sm: 0.8125rem; /* 13 */
+  --fs-md: 0.875rem;  /* 14 */
+  --fs-base: 1rem;    /* 16 */
+  --fs-lg: 1.125rem;
+  --fs-xl: 1.375rem;
+  --fs-2xl: 1.75rem;
+  --fs-3xl: 2.25rem;
+
+  /* Space (dense dashboard scale, 4px base) */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 20px;
+  --sp-6: 24px;
+  --sp-8: 32px;
+
+  /* Shape and depth */
+  --radius-sm: 6px;
+  --radius: 10px;
+  --radius-lg: 14px;
+  --shadow-card: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 8px 24px rgba(2, 6, 23, 0.35);
+  --shadow-pop: 0 16px 40px rgba(2, 6, 23, 0.55);
+  --ring: 0 0 0 2px var(--surface-0), 0 0 0 4px var(--accent);
+
+  /* Motion */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in: cubic-bezier(0.4, 0, 1, 1);
+  --dur-fast: 150ms;
+  --dur: 220ms;
+  --dur-slow: 360ms;
+
+  /* Layout */
+  --sidebar-w: 76px;
+  --sidebar-w-open: 248px;
+  --topbar-h: 60px;
+
+  /* Legacy names used by existing page CSS: mapped onto the new tokens. */
+  --bg-primary: var(--surface-0);
+  --bg-secondary: var(--surface-1);
+  --bg-card: var(--surface-2);
+  --border-color: var(--border);
+  --color-primary: var(--accent);
+  --color-secondary: #22d3ee;
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-danger: var(--danger);
+  --text-primary: var(--text);
+  --text-muted: var(--text-3);
+  --font-family: var(--font-sans);
+}
