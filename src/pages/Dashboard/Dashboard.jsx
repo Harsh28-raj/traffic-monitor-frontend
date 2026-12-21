@@ -118,6 +118,7 @@ const Dashboard = () => {
   const hourly = fillHours(trafficAnalytics?.peak_hours);
   const peak = hourly.reduce((best, h) => (h.volume > best.volume ? h : best), { volume: -1 });
   const trafficTotal = trafficAnalytics?.total_vehicles;
+  const hourlyTotal = hourly.reduce((sum, h) => sum + h.volume, 0);
 
   const camerasOnline = cameras.filter(c => String(c.status || '').toLowerCase() === 'online').length;
   const camerasObj = cameraAnalytics?.cameras || {};
@@ -166,12 +167,12 @@ const Dashboard = () => {
           meta={vehicleState.error ? unavailable('Vehicle list') : (typeSummary || 'No vehicles recorded yet')}
         />
         <StatCard
-          index={1} tone="info" icon={Activity} title="Vehicles detected"
+          index={1} tone="info" icon={Activity} title="Detections by hour"
           loading={trafficState.loading}
-          value={trafficState.error ? '—' : fmtNumber(trafficTotal ?? 0)}
+          value={trafficState.error ? '—' : fmtNumber(hourlyTotal)}
           spark={trafficState.error ? null : hourly.map(h => h.volume)}
           meta={trafficState.error ? unavailable('Traffic analytics')
-            : peak.volume > 0 ? <>Peak at <strong className="mono">{peak.label}</strong> · {peak.volume} vehicles</> : 'No hourly volume yet'}
+            : peak.volume > 0 ? <><strong>{fmtNumber(trafficTotal ?? 0)}</strong> unique vehicles · peak <strong className="mono">{peak.label}</strong></> : 'No hourly volume yet'}
         />
         <StatCard
           index={2} tone="success" icon={Cctv} title="Cameras online"
@@ -204,7 +205,7 @@ const Dashboard = () => {
             : (
               <div className="dash-chart">
                 <ResponsiveContainer width="100%" height="100%">
-                  <AreaChart data={hourly} margin={{ top: 8, right: 8, left: -18, bottom: 0 }}>
+                  <AreaChart data={hourly} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
                     <defs>
                       <linearGradient id="dashVolume" x1="0" y1="0" x2="0" y2="1">
                         <stop offset="0%" stopColor="var(--chart-1)" stopOpacity={0.45} />
@@ -212,8 +213,8 @@ const Dashboard = () => {
                       </linearGradient>
                     </defs>
                     <CartesianGrid {...GRID_PROPS} />
-                    <XAxis dataKey="label" {...AXIS_PROPS} interval={2} />
-                    <YAxis {...AXIS_PROPS} allowDecimals={false} width={44} />
+                    <XAxis dataKey="label" {...AXIS_PROPS} minTickGap={24} />
+                    <YAxis {...AXIS_PROPS} allowDecimals={false} width={36} />
                     <Tooltip content={<ChartTooltip />} cursor={{ stroke: 'var(--border-strong)', strokeDasharray: '3 3' }} />
                     <Area type="monotone" dataKey="volume" name="Vehicles" stroke="var(--chart-1)" strokeWidth={2.25}
                       fill="url(#dashVolume)" activeDot={{ r: 5, strokeWidth: 2, stroke: 'var(--surface-0)' }} />
@@ -340,7 +341,7 @@ const Dashboard = () => {
                           </div>
                         </td>
                         <td className="dash-hide-sm"><span className="dash-type">{v.vehicle_type || '—'}</span></td>
-                        <td className="dash-hide-sm">{v.last_camera_id ? <span>{camName(v.last_camera_id)} <span className="mono muted">{v.last_camera_id}</span></span> : <span className="muted">—</span>}</td>
+                        <td className="dash-hide-sm">{v.last_camera_id ? <span className="dash-lastcam"><span>{camName(v.last_camera_id)}</span><span className="mono muted">{v.last_camera_id}</span></span> : <span className="muted">—</span>}</td>
                         <td className="num muted">{fmtAgo(v.last_seen_at)}</td>
                       </tr>
                     ))}

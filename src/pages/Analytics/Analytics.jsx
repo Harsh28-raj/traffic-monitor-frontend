@@ -130,10 +130,10 @@ const Analytics = () => {
           icon={BarChart3} emptyTitle="No peak-hour data" emptyText="Hourly volume appears once cameras report vehicles.">
           <div className="an-chart an-chart--tall">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={hourly} margin={{ top: 12, right: 8, left: -18, bottom: 0 }} barCategoryGap="18%">
+              <BarChart data={hourly} margin={{ top: 12, right: 8, left: 0, bottom: 0 }} barCategoryGap="18%">
                 <CartesianGrid {...GRID_PROPS} />
-                <XAxis dataKey="label" {...AXIS_PROPS} interval={1} />
-                <YAxis {...AXIS_PROPS} allowDecimals={false} width={44} />
+                <XAxis dataKey="label" {...AXIS_PROPS} minTickGap={16} />
+                <YAxis {...AXIS_PROPS} allowDecimals={false} width={36} />
                 <Tooltip content={<ChartTooltip />} cursor={CURSOR_FILL} />
                 <ReferenceLine y={hourlyAvg} stroke="var(--text-3)" strokeDasharray="4 4"
                   label={{ value: `avg ${hourlyAvg.toFixed(1)}`, position: 'insideTopRight', fill: 'var(--text-3)', fontSize: 11 }} />
@@ -156,10 +156,10 @@ const Analytics = () => {
             icon={Cctv} emptyTitle="No camera analytics" emptyText="Counts appear once cameras report detections.">
             <div className="an-chart">
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={cameraSorted} margin={{ top: 12, right: 8, left: -18, bottom: 0 }} barCategoryGap="24%">
+                <BarChart data={cameraSorted} margin={{ top: 12, right: 8, left: 0, bottom: 0 }} barCategoryGap="24%">
                   <CartesianGrid {...GRID_PROPS} />
                   <XAxis dataKey="cameraId" {...AXIS_PROPS} />
-                  <YAxis {...AXIS_PROPS} allowDecimals={false} width={44} />
+                  <YAxis {...AXIS_PROPS} allowDecimals={false} width={36} />
                   <Tooltip content={<ChartTooltip />} cursor={CURSOR_FILL} />
                   <Bar dataKey="vehicleCount" name="Vehicles detected" radius={[5, 5, 0, 0]} maxBarSize={44}>
                     {cameraSorted.map((c, i) => <Cell key={c.cameraId} fill={CHART_COLORS[i % CHART_COLORS.length]} />)}
@@ -212,10 +212,10 @@ const Analytics = () => {
             <Card index={7} title="Traffic density by camera" icon={Gauge} subtitle="Vehicles counted at each camera">
               <div className="an-chart">
                 <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={densityData} margin={{ top: 12, right: 8, left: -18, bottom: 0 }} barCategoryGap="24%">
+                  <BarChart data={densityData} margin={{ top: 12, right: 8, left: 0, bottom: 0 }} barCategoryGap="24%">
                     <CartesianGrid {...GRID_PROPS} />
                     <XAxis dataKey="cameraId" {...AXIS_PROPS} />
-                    <YAxis {...AXIS_PROPS} allowDecimals={false} width={44} />
+                    <YAxis {...AXIS_PROPS} allowDecimals={false} width={36} />
                     <Tooltip content={<ChartTooltip />} cursor={CURSOR_FILL} />
                     <Bar dataKey="count" name="Traffic density" fill="var(--chart-2)" fillOpacity={0.85} radius={[5, 5, 0, 0]} maxBarSize={44} />
                   </BarChart>
