@@ -52,13 +52,13 @@
   background: rgba(56, 189, 248, 0.12); color: var(--accent); border: 1px solid rgba(56, 189, 248, 0.28);
 }
 .auth-features strong { display: block; font-size: var(--fs-md); font-weight: 600; }
-.auth-features span { display: block; color: var(--text-2); font-size: var(--fs-sm); margin-top: 2px; }
+.auth-features div > span { display: block; color: var(--text-2); font-size: var(--fs-sm); margin-top: 2px; }
 .auth-visual__foot { color: var(--text-3); font-size: var(--fs-xs); }
 
 /* ---------- Brand ---------- */
 .auth-brand { display: flex; align-items: center; gap: var(--sp-3); }
 .auth-brand strong { display: block; font-size: var(--fs-lg); font-weight: 700; letter-spacing: -0.01em; }
-.auth-brand span { display: block; color: var(--text-3); font-size: var(--fs-xs); letter-spacing: 0.04em; }
+.auth-brand div > span { display: block; color: var(--text-3); font-size: var(--fs-xs); letter-spacing: 0.04em; }
 .auth-brand__mark {
   width: 40px; height: 40px; display: grid; place-items: center; border-radius: 12px; color: var(--on-accent);
   background: linear-gradient(135deg, #7dd3fc 0%, var(--accent-strong) 100%);
