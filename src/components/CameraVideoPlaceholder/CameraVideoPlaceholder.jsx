@@ -1,6 +1,8 @@
 import React, { useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { VideoOff, ScanLine, Loader2, CheckCircle2, XCircle, AlertTriangle, ExternalLink } from 'lucide-react';
+import {
+  VideoOff, ScanLine, Loader2, CheckCircle2, XCircle, AlertTriangle, ExternalLink, Film, RadioTower, MapPin,
+} from 'lucide-react';
 import './CameraVideoPlaceholder.css';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -33,6 +35,9 @@ const PHASE_LABELS = {
   failed:     'Analysis failed',
 };
 
+const STATUS_LABELS = { online: 'Online', active: 'Active', degraded: 'Degraded', offline: 'Offline' };
+const STATUS_TONES = { online: 'success', active: 'success', degraded: 'warning', offline: 'danger' };
+
 // ─── Per-camera result panel ──────────────────────────────────────────────────
 
 const AnalysisResult = ({ result, jobId }) => {
@@ -46,12 +51,11 @@ const AnalysisResult = ({ result, jobId }) => {
 
   return (
     <div className="cvp-result">
-      {/* Summary row */}
       <div className="cvp-result-summary">
         {result?.best_plate && (
           <div className="cvp-best-plate">
-            <span className="cvp-bp-label">Best Plate</span>
-            <span className="cvp-bp-text">{result.best_plate}</span>
+            <span className="cvp-bp-label">Best plate</span>
+            <span className="plate">{result.best_plate}</span>
           </div>
         )}
         {tracks.some(t => t.plate?.status === 'needs_review') && (
@@ -61,21 +65,20 @@ const AnalysisResult = ({ result, jobId }) => {
           <span className="cvp-stat"><strong>{result?.frames_processed ?? '—'}</strong> frames</span>
           <span className="cvp-stat"><strong>{result?.ocr_successes ?? '—'}</strong> OCR hits</span>
           <span className="cvp-stat"><strong>{result?.tracks_processed ?? '—'}</strong> tracks</span>
-          <span className="cvp-stat">{fmtMs(result?.total_processing_ms)}</span>
+          <span className="cvp-stat"><strong>{fmtMs(result?.total_processing_ms)}</strong></span>
         </div>
         {plates.length > 0 && (
           <div className="cvp-plates-row">
             {plates.map((p, i) => (
-              <span key={i} className="cvp-plate-chip">{p}</span>
+              <span key={i} className="plate">{p}</span>
             ))}
           </div>
         )}
       </div>
 
-      {/* Tracks */}
       {tracks.length > 0 ? (
         <div className="cvp-tracks">
-          <div className="cvp-tracks-label">Vehicles Detected</div>
+          <div className="cvp-tracks-label">Vehicles detected</div>
           {tracks.map((t, i) => {
             const v         = t.vehicle ?? {};
             const p         = t.plate   ?? {};
@@ -98,16 +101,17 @@ const AnalysisResult = ({ result, jobId }) => {
                   {p.crop_image && <img className="cvp-plate-crop" src={p.crop_image} alt="Detected plate crop" />}
                   {hasPlate ? (
                     <>
-                      <span className="cvp-track-plate">{p.text}</span>
+                      <span className="plate">{p.text}</span>
                       {p.confidence != null && (
                         <span className="cvp-track-plate-conf" title="OCR score, not an accuracy guarantee">{fmtPct(p.confidence)} · {p.support ?? '?'} reads</span>
                       )}
                       <button
-                        className="cvp-traj-btn"
+                        type="button"
+                        className="btn btn--ghost btn--sm cvp-traj-btn"
                         onClick={() => viewTrajectory(p.text)}
                         title={`View trajectory for ${p.text}`}
                       >
-                        <ExternalLink size={11} />
+                        <ExternalLink size={12} aria-hidden="true" />
                         Trajectory
                       </button>
                     </>
@@ -128,7 +132,7 @@ const AnalysisResult = ({ result, jobId }) => {
         <p className="cvp-no-vehicles">No vehicles detected in this clip.</p>
       )}
 
-      <div className="cvp-job-id">Job: <span className="cvp-mono">{result?.job_id || jobId}</span></div>
+      <div className="cvp-job-id">Job <span className="mono">{result?.job_id || jobId}</span></div>
     </div>
   );
 };
@@ -139,7 +143,8 @@ const CameraVideoPlaceholder = ({
   cameraId,
   status    = 'online',
   location,
-  isDemo    = false,    // true → local demo video, label as "Demo Feed"
+  area      = null,     // optional secondary line (e.g. city / district)
+  isDemo    = false,    // true → local recorded clip, labelled as such
   videoSrc  = null,
   hideDetails = false,
 
@@ -169,9 +174,11 @@ const CameraVideoPlaceholder = ({
   const phase     = jobState?.phase  ?? 'idle';
   const busy      = phase === 'uploading' || phase === 'processing';
   const progress  = jobState?.progress ?? null; // 0–100 or null
+  const tone      = STATUS_TONES[status] || 'neutral';
+  const statusLbl = STATUS_LABELS[status] || (status ? String(status) : 'Unknown');
 
   return (
-    <div className={`camera-placeholder-card ${status}`}>
+    <div className={`camera-placeholder-card cvp-card cvp-card--${tone}`}>
 
       {/* ── Video area ─────────────────────────────────────────── */}
       <div className="video-container">
@@ -184,37 +191,50 @@ const CameraVideoPlaceholder = ({
             loop
             muted
             playsInline
+            aria-label={`Recorded clip from ${cameraId}`}
           />
-        ) : !isOnline ? (
-          <div className="video-offline-state">
-            <VideoOff size={48} />
-            <p>NO SIGNAL</p>
-            <span className="sub-status">Video Feed Unavailable</span>
-          </div>
         ) : (
-          <div className="video-online-placeholder" />
+          <div className={`cvp-nosignal ${isOnline ? '' : 'cvp-nosignal--offline'}`}>
+            <div className="cvp-noise" aria-hidden="true" />
+            <div className="cvp-scan" aria-hidden="true" />
+            <div className="cvp-nosignal__body">
+              <span className="cvp-nosignal__icon" aria-hidden="true">
+                {isOnline ? <RadioTower size={22} /> : <VideoOff size={22} />}
+              </span>
+              <strong>{isOnline ? 'No live stream on this deployment' : 'No signal'}</strong>
+              <span>{isOnline
+                ? 'Live RTSP ingest runs on the on-site GPU workstation.'
+                : 'Video feed unavailable.'}</span>
+            </div>
+          </div>
         )}
 
-        {/* Demo Feed badge — replaces LIVE when it's a local file */}
-        {isDemo && videoSrc && (
-          <div className="demo-badge" aria-label="Demo feed — not a live stream">
-            DEMO FEED
-          </div>
-        )}
+        {videoSrc && <div className="cvp-vignette" aria-hidden="true" />}
+
+        {/* Top overlay: camera ID + source label */}
+        <div className="cvp-overlay-top">
+          <span className="cvp-chip cvp-chip--id mono">{cameraId}</span>
+          {isDemo && videoSrc && (
+            <span className="cvp-chip cvp-chip--clip demo-badge" aria-label="Recorded demo clip, not a live stream">
+              <Film size={11} aria-hidden="true" /> Recorded clip
+            </span>
+          )}
+        </div>
 
         {/* Analyze button — overlay on video */}
-        {isDemo && onAnalyze && (
+        {isDemo && onAnalyze && videoSrc && (
           <button
+            type="button"
             className={`cvp-analyze-btn ${busy ? 'cvp-analyze-btn--busy' : ''}`}
             onClick={busy ? undefined : onAnalyze}
             disabled={busy}
             aria-label={busy ? 'Analysis in progress' : `Analyse ${cameraId}`}
-            title={busy ? 'Analysis in progress' : 'Analyse this demo feed'}
+            title={busy ? 'Analysis in progress' : 'Analyse this recorded clip'}
           >
             {busy
-              ? <Loader2 size={14} className="cvp-spin" />
-              : <ScanLine size={14} />}
-            {busy ? (phase === 'uploading' ? 'Uploading…' : 'Processing…') : 'Analyse Feed'}
+              ? <Loader2 size={14} className="cvp-spin" aria-hidden="true" />
+              : <ScanLine size={14} aria-hidden="true" />}
+            {busy ? (phase === 'uploading' ? 'Uploading…' : 'Processing…') : 'Analyse clip'}
           </button>
         )}
       </div>
@@ -224,27 +244,27 @@ const CameraVideoPlaceholder = ({
         <div className="camera-details">
           <div className="camera-header">
             <div className="camera-header-left">
-              <h4>{cameraId}</h4>
-              <span className="cam-location">{location}</span>
+              <h4>{location || cameraId}</h4>
+              <span className="cam-location"><MapPin size={12} aria-hidden="true" />{area ? `${area} · ` : ''}<span className="mono">{cameraId}</span></span>
             </div>
-            <span className={`status-badge ${isDemo ? 'demo' : (status || 'offline')}`}>
-              <span className="status-dot" />
-              {isDemo ? 'DEMO' : (status || 'UNKNOWN').toUpperCase()}
+            <span className={`badge badge--${tone === 'neutral' ? 'accent' : tone}`}>
+              <span className={`dot ${tone === 'success' ? 'dot--live' : ''}`} aria-hidden="true" />
+              {statusLbl}
             </span>
           </div>
 
           {/* Phase status line */}
-          {isDemo && (
+          {isDemo && onAnalyze && videoSrc && (
             <div className={`cvp-phase-row cvp-phase--${phase}`}>
-              {phase === 'completed' && <CheckCircle2 size={12} />}
-              {phase === 'failed'    && <XCircle      size={12} />}
-              {busy                  && <Loader2 size={12} className="cvp-spin" />}
-              {phase === 'idle'      && <ScanLine size={12} />}
+              {phase === 'completed' && <CheckCircle2 size={13} aria-hidden="true" />}
+              {phase === 'failed'    && <XCircle      size={13} aria-hidden="true" />}
+              {busy                  && <Loader2 size={13} className="cvp-spin" aria-hidden="true" />}
+              {phase === 'idle'      && <ScanLine size={13} aria-hidden="true" />}
               <span>{PHASE_LABELS[phase] ?? phase}</span>
 
-              {/* Progress bar */}
               {phase === 'processing' && (
-                <div className="cvp-progress-track">
+                <div className="cvp-progress-track" role="progressbar" aria-label={`Analysis progress ${cameraId}`}
+                  aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress ?? undefined}>
                   {progress != null
                     ? <div className="cvp-progress-fill" style={{ width: `${progress}%` }} />
                     : <div className="cvp-progress-indeterminate" />}
@@ -255,8 +275,8 @@ const CameraVideoPlaceholder = ({
 
           {/* Job error */}
           {phase === 'failed' && jobState?.error && (
-            <div className="cvp-error-msg">
-              <AlertTriangle size={11} />
+            <div className="cvp-error-msg" role="alert">
+              <AlertTriangle size={13} aria-hidden="true" />
               <span>{jobState.error}</span>
             </div>
           )}

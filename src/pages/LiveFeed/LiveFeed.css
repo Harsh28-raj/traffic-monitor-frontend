@@ -1,115 +1,18 @@
-.live-feed-page {
-  padding: 24px;
-  animation: fadeIn 0.3s ease;
-}
+.lf-rotating { animation: spin 0.9s linear infinite; }
+.live-feed-page .segmented button { font-family: var(--font-mono); min-width: 40px; }
 
-.page-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-end;
-  margin-bottom: 24px;
-}
+.lf-streams { display: grid; gap: var(--sp-4); grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
 
-.page-header h2 {
-  font-size: 24px;
-  font-weight: 600;
-  margin: 0 0 8px 0;
-  color: var(--text-primary);
-}
+.live-camera-grid { display: grid; gap: var(--sp-4); grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.lf-wall--c3 .live-camera-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.lf-wall--c2 .live-camera-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.live-camera-grid > div { min-width: 0; display: flex; }
+.live-camera-grid > div > .cvp-card { flex: 1; }
 
-.page-header p {
-  margin: 0;
-  color: var(--text-muted);
-  font-size: 14px;
-}
+.lf-wall--fullscreen { background: var(--surface-0); padding: var(--sp-4); overflow-y: auto; }
+.lf-wall--fullscreen .live-camera-grid { gap: var(--sp-3); }
+.lf-wall__bar { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--sp-3); }
 
-.header-actions {
-  display: flex;
-  gap: 12px;
-}
-
-.secondary-btn {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 16px;
-  background-color: var(--bg-card);
-  border: 1px solid var(--border-color);
-  color: var(--text-primary);
-  border-radius: 6px;
-  font-size: 13px;
-  font-weight: 500;
-  transition: all 0.2s;
-}
-
-.secondary-btn:hover {
-  background-color: var(--bg-secondary);
-  border-color: var(--color-primary);
-  color: var(--color-primary);
-}
-
-.live-camera-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 24px;
-}
-
-@media (max-width: 1440px) {
-  .live-camera-grid {
-    grid-template-columns: repeat(2, 1fr);
-  }
-}
-
-@media (max-width: 768px) {
-  .live-camera-grid {
-    grid-template-columns: 1fr;
-  }
-  .page-header {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 16px;
-  }
-}
-
-.spin {
-  animation: spin 1s linear infinite;
-}
-
-@keyframes spin {
-  from { transform: rotate(0deg); }
-  to   { transform: rotate(360deg); }
-}
-
-.feed-error {
-  padding: 24px;
-  color: var(--color-danger, #FB7185);
-  font-size: 14px;
-}
-
-.feed-empty {
-  padding: 24px;
-  color: var(--text-muted);
-  font-size: 14px;
-}
-
-/* Demo note in header subtitle */
-.lf-demo-note {
-  color: var(--color-warning);
-  font-weight: 600;
-}
-
-/* Backend cameras info strip */
-.lf-cam-strip {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  padding: 8px 14px;
-  margin-bottom: 16px;
-  background: var(--bg-card);
-  border: 1px solid var(--border-color);
-  border-radius: 8px;
-  font-size: 12px;
-}
-
-.lf-cam-count  { color: var(--text-muted); }
-.lf-cam-online { color: var(--color-success); font-weight: 600; }
+@media (max-width: 1280px) { .lf-wall--c4 .live-camera-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 1024px) { .lf-wall .live-camera-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px) { .lf-wall .live-camera-grid { grid-template-columns: 1fr; } .live-feed-page .segmented { display: none; } }

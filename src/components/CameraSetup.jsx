@@ -1,9 +1,12 @@
 import { useEffect, useState } from 'react';
+import { ChevronDown, Plus, Save } from 'lucide-react';
 import { request } from '../api/client';
+import { Notice } from './ui';
 
 export default function CameraSetup({ cameras, onSaved }) {
   const [admin, setAdmin] = useState(false);
   const [message, setMessage] = useState('');
+  const [ok, setOk] = useState(false);
   const [busy, setBusy] = useState(false);
   useEffect(() => { request('/api/v1/auth/me').then(user => setAdmin(user.role === 'admin')).catch(() => {}); }, []);
   if (!admin) return null;
@@ -18,20 +21,43 @@ export default function CameraSetup({ cameras, onSaved }) {
       await request(`/api/v1/cameras${exists ? '/' + encodeURIComponent(id) : ''}`, {
         method: exists ? 'PATCH' : 'POST', body: data,
       });
+      setOk(true);
       setMessage('Camera saved. Open Live Feed to preview the configured stream.');
       onSaved();
-    } catch (error) { setMessage(error.data?.detail || 'Could not save camera.'); }
+    } catch (error) { setOk(false); setMessage(error.data?.detail || 'Could not save camera.'); }
     finally { setBusy(false); }
   }
-  return <details style={{padding:16,marginBottom:24,border:'1px solid #334155'}}>
-    <summary>Add or update camera</summary>
-    <form onSubmit={save} style={{display:'grid',gap:12,marginTop:16}}>
-      <label>Camera ID<input name="camera_id" required maxLength={80} /></label>
-      <label>Name<input name="name" required maxLength={160} /></label>
-      <label>RTSP or HTTP stream URL<input name="stream_url" placeholder="rtsp://camera-host/stream" autoComplete="off" /></label>
-      <p>Use an existing camera ID to update it. The server must allow the camera hostname before previewing.</p>
-      <button disabled={busy}>{busy ? 'Saving…' : 'Save camera'}</button>
-      {message && <p role="status">{message}</p>}
+  return <details className="card cam-setup anim-in" style={{ '--i': 4 }}>
+    <summary>
+      <span className="cam-setup__icon" aria-hidden="true"><Plus size={18} /></span>
+      <span className="cam-setup__title">
+        <strong>Add or update camera</strong>
+        <span>Use an existing camera ID to update it. The server must allow the camera hostname before previewing.</span>
+      </span>
+      <ChevronDown size={18} className="cam-setup__chev" aria-hidden="true" />
+    </summary>
+    <form onSubmit={save} className="cam-setup__form">
+      <div className="field">
+        <label htmlFor="cam-setup-id">Camera ID</label>
+        <input id="cam-setup-id" className="input mono" name="camera_id" required maxLength={80} placeholder="CAM_09" list="cam-setup-ids" />
+        <datalist id="cam-setup-ids">{cameras.map(c => <option key={c.id} value={c.camera_id}>{c.name}</option>)}</datalist>
+      </div>
+      <div className="field">
+        <label htmlFor="cam-setup-name">Name</label>
+        <input id="cam-setup-name" className="input" name="name" required maxLength={160} placeholder="Junction or landmark" />
+      </div>
+      <div className="field">
+        <label htmlFor="cam-setup-url">RTSP or HTTP stream URL</label>
+        <input id="cam-setup-url" className="input mono" name="stream_url" placeholder="rtsp://camera-host/stream" autoComplete="off" />
+        <span className="field__hint">Optional. Leave empty for cameras that only receive uploaded footage.</span>
+      </div>
+      <div className="cam-setup__foot">
+        <button type="submit" className="btn btn--primary" disabled={busy}>
+          {busy ? <span className="spinner cam-spinner" aria-hidden="true" /> : <Save size={16} aria-hidden="true" />}
+          {busy ? 'Saving…' : 'Save camera'}
+        </button>
+        {message && <Notice tone={ok ? 'success' : 'danger'}>{message}</Notice>}
+      </div>
     </form>
   </details>;
 }

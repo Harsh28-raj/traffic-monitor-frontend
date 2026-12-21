@@ -1,12 +1,15 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import {
-  Upload, Film, Camera, Play, RefreshCw, ChevronDown,
+  Upload, Film, Play, RefreshCw,
   ChevronRight, CheckCircle2, XCircle, Loader2,
-  AlertTriangle, Hash, Eye, BarChart2, Cpu,
+  AlertTriangle, Hash, Eye, BarChart2, Cpu, ListChecks, ScanLine, Car, Type, Layers,
 } from 'lucide-react';
 import { processVideo, getVideoProcessingJob } from '../../api/ml';
 import { describeApiError } from '../../api/client';
+import { PageHeader } from '../../components/ui';
+import MlUnavailableNotice from './MlUnavailableNotice';
 import './VideoAnalysis.css';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
@@ -58,7 +61,7 @@ const TimelineStep = ({ label, state }) => (
 
 // ─── Stat tile ────────────────────────────────────────────────────────────────
 
-const StatTile = ({ label, value, accent }) => (
+const ResultStat = ({ label, value, accent }) => (
   <div className={`va-stat-tile ${accent ? `va-stat--${accent}` : ''}`}>
     <div className="va-stat-val">{value ?? '—'}</div>
     <div className="va-stat-lbl">{label}</div>
@@ -74,7 +77,7 @@ const ObservationRow = ({ obs }) => (
     {obs.detector_confidence != null && (
       <span className="va-obs-cell">Det: {fmtPct(obs.detector_confidence)}</span>
     )}
-    {obs.ocr_text      != null && <span className="va-obs-cell va-obs-plate">{obs.ocr_text}</span>}
+    {obs.ocr_text      != null && <span className="va-obs-cell va-obs-plate mono">{obs.ocr_text}</span>}
     {obs.ocr_confidence != null && (
       <span className="va-obs-cell">OCR: {fmtPct(obs.ocr_confidence)}</span>
     )}
@@ -122,7 +125,7 @@ const TrackCard = ({ track }) => {
         <div className="va-track-plate">
           {p.crop_image && <img src={p.crop_image} alt="Detected plate crop" style={{ width: 140, maxHeight: 72, objectFit: 'contain' }} />}
           {p.text
-            ? <span className="va-plate-text">{p.text}</span>
+            ? <span className="plate">{p.text}</span>
             : <span className="va-plate-none">{p.status === 'needs_review'
                 ? `Needs review${p.candidate_text ? `: ${p.candidate_text}` : ''}`
                 : 'No plate read'}</span>}
@@ -133,6 +136,7 @@ const TrackCard = ({ track }) => {
 
         {observations.length > 0 && (
           <button
+            type="button"
             className="va-track-expand"
             aria-expanded={expanded}
             aria-label={expanded ? 'Collapse observations' : 'Expand observations'}
@@ -170,7 +174,7 @@ const ResultDashboard = ({ result, jobId }) => {
       {result.best_plate && (
         <div className="va-best-plate">
           <div className="va-best-plate-label">Best Detected Plate</div>
-          <div className="va-best-plate-text">{result.best_plate}</div>
+          <div className="plate va-best-plate-text">{result.best_plate}</div>
         </div>
       )}
 
@@ -182,7 +186,7 @@ const ResultDashboard = ({ result, jobId }) => {
           </div>
           <div className="va-plates-row">
             {detectedPlates.map((pl, i) => (
-              <span key={i} className="va-plate-chip">{pl}</span>
+              <span key={i} className="plate">{pl}</span>
             ))}
           </div>
         </div>
@@ -190,14 +194,14 @@ const ResultDashboard = ({ result, jobId }) => {
 
       {/* Stats grid */}
       <div className="va-stats-grid">
-        <StatTile label="Frames Total"              value={result.frames_total} />
-        <StatTile label="Frames Processed"          value={result.frames_processed} />
-        <StatTile label="Tracks Processed"          value={result.tracks_processed} />
-        <StatTile label="Detection Attempts"        value={result.plate_detection_attempts} />
-        <StatTile label="Plate Observations"        value={result.plate_observations} />
-        <StatTile label="OCR Attempts"              value={result.ocr_attempts} />
-        <StatTile label="OCR Successes"             value={result.ocr_successes} />
-        <StatTile label="Total Processing Time"     value={fmtMs(result.total_processing_ms)} accent="time" />
+        <ResultStat label="Frames Total"              value={result.frames_total} />
+        <ResultStat label="Frames Processed"          value={result.frames_processed} />
+        <ResultStat label="Tracks Processed"          value={result.tracks_processed} />
+        <ResultStat label="Detection Attempts"        value={result.plate_detection_attempts} />
+        <ResultStat label="Plate Observations"        value={result.plate_observations} />
+        <ResultStat label="OCR Attempts"              value={result.ocr_attempts} />
+        <ResultStat label="OCR Successes"             value={result.ocr_successes} />
+        <ResultStat label="Total Processing Time"     value={fmtMs(result.total_processing_ms)} accent="time" />
       </div>
 
       {/* Job / camera meta */}
@@ -267,6 +271,8 @@ const VideoAnalysis = () => {
 
   // Upload error (distinct from job error)
   const [uploadError, setUploadError] = useState(null);
+  // Backend reported that ML is disabled on this deployment
+  const [mlDisabled, setMlDisabled] = useState(false);
 
   const pollRef = useRef(null);
 
@@ -346,6 +352,7 @@ const VideoAnalysis = () => {
       setPhase('processing');
       startPolling(res.job_id);
     } catch (err) {
+      setMlDisabled(err?.kind === 'ml-disabled');
       setUploadError(describeApiError(err, 'Upload failed. Check file format and backend connectivity.'));
       setPhase('idle');
     }
@@ -401,23 +408,28 @@ const VideoAnalysis = () => {
   // ── Render ─────────────────────────────────────────────────────────────────
 
   return (
-    <div className="va-page">
-      <div className="va-page-header">
-        <div>
-          <h1 className="va-title">Video Analysis</h1>
-          <p className="va-sub">Upload a traffic video for AI plate detection and vehicle tracking</p>
-        </div>
-        {(phase !== 'idle') && (
-          <button className="va-reset-btn" onClick={handleReset} disabled={busy}>
-            <RefreshCw size={14} />
-            New Analysis
-          </button>
-        )}
-      </div>
+    <div className="page va-page">
+      <PageHeader
+        eyebrow="Analysis pipeline"
+        title="Video analysis"
+        description="Upload traffic footage for vehicle detection, tracking and number-plate recognition."
+        actions={<>
+          <Link to="/processing" className="btn"><ListChecks size={16} aria-hidden="true" /> Processing queue</Link>
+          {(phase !== 'idle') && (
+            <button type="button" className="btn" onClick={handleReset} disabled={busy}>
+              <RefreshCw size={16} aria-hidden="true" />
+              New analysis
+            </button>
+          )}
+        </>}
+      />
+
+      {mlDisabled && <MlUnavailableNotice />}
 
       <div className="va-layout">
         {/* ── Left: Upload + Job status panel ── */}
-        <div className="va-panel">
+        <section className="card va-panel anim-in" style={{ '--i': 0 }} aria-label="Upload video">
+          <h2 className="card-title"><Upload size={18} aria-hidden="true" /> Upload footage</h2>
 
           {/* File drop zone */}
           <div
@@ -429,7 +441,7 @@ const VideoAnalysis = () => {
             role="button"
             tabIndex={busy ? -1 : 0}
             aria-label="Drop video file or click to browse"
-            onKeyDown={(e) => e.key === 'Enter' && !busy && fileInputRef.current?.click()}
+            onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && !busy && (e.preventDefault(), fileInputRef.current?.click())}
           >
             <input
               ref={fileInputRef}
@@ -443,63 +455,64 @@ const VideoAnalysis = () => {
 
             {file ? (
               <div className="va-file-info">
-                <Film size={28} className="va-file-icon" />
-                <div>
+                <span className="va-file-icon" aria-hidden="true"><Film size={22} /></span>
+                <div className="va-file-text">
                   <div className="va-file-name">{file.name}</div>
-                  <div className="va-file-size">{fmtBytes(file.size)}</div>
+                  <div className="va-file-size mono">{fmtBytes(file.size)} · click to change</div>
                 </div>
+                <CheckCircle2 size={18} className="va-file-ok" aria-hidden="true" />
               </div>
             ) : (
               <div className="va-dropzone-prompt">
-                <Upload size={32} className="va-upload-icon" />
+                <span className="va-upload-icon" aria-hidden="true"><Upload size={24} /></span>
                 <p className="va-dz-main">Drop a video file here</p>
                 <p className="va-dz-sub">or click to browse · MP4, AVI, MOV, MKV, WebM</p>
-                <p className="va-dz-sub">Default limits: 250 MB, 10 minutes and 18,000 decoded frames. Longer footage needs a smaller sample or adjusted server limits.</p>
               </div>
             )}
           </div>
+          <p className="va-dz-limits">Default limits: 250 MB, 10 minutes and 18,000 decoded frames. Longer footage needs a smaller sample or adjusted server limits.</p>
 
           {/* Camera ID */}
-          <div className="va-field">
-            <label className="va-label" htmlFor="va-camera-id">
-              <Camera size={13} /> Camera ID
-            </label>
-            <div className="va-select-row">
-              <select
-                id="va-camera-id"
-                className="va-select"
-                value={cameraId}
-                onChange={e => setCameraId(e.target.value)}
-                disabled={busy}
-                aria-label="Select camera ID"
-              >
-                {DEMO_CAMERAS.map(c => <option key={c} value={c}>{c}</option>)}
-              </select>
-              <ChevronDown size={13} className="va-select-arrow" aria-hidden="true" />
-            </div>
-            <p className="va-field-hint">
-              Sent as <code>camera_id</code> query parameter
-            </p>
+          <div className="field">
+            <label htmlFor="va-camera-id">Camera ID</label>
+            <select
+              id="va-camera-id"
+              className="select"
+              value={cameraId}
+              onChange={e => setCameraId(e.target.value)}
+              disabled={busy}
+              aria-label="Select camera ID"
+            >
+              {DEMO_CAMERAS.map(c => <option key={c} value={c}>{c}</option>)}
+            </select>
+            <span className="field__hint">Sent as the <code className="mono">camera_id</code> query parameter</span>
           </div>
 
           {/* Upload error */}
-          {uploadError && (
-            <div className="va-upload-error" role="alert">
-              <AlertTriangle size={14} />
-              {uploadError}
+          {uploadError && !mlDisabled && (
+            <div className="notice notice--danger" role="alert">
+              <AlertTriangle size={16} aria-hidden="true" />
+              <div>{uploadError}</div>
+            </div>
+          )}
+          {uploadError && mlDisabled && (
+            <div className="notice notice--info" role="status">
+              <Cpu size={16} aria-hidden="true" />
+              <div>{uploadError}</div>
             </div>
           )}
 
           {/* Submit */}
           <button
-            className="va-submit-btn"
+            type="button"
+            className="btn btn--primary btn--block va-submit-btn"
             onClick={handleSubmit}
             disabled={busy || !file}
             aria-busy={busy}
           >
             {busy
-              ? <><Loader2 size={16} className="va-spin" /> {phase === 'uploading' ? 'Uploading…' : 'Processing…'}</>
-              : <><Play size={16} /> Process Video</>}
+              ? <><Loader2 size={16} className="va-spin" aria-hidden="true" /> {phase === 'uploading' ? 'Uploading…' : 'Processing…'}</>
+              : <><Play size={16} aria-hidden="true" /> Process video</>}
           </button>
 
           {/* Status timeline */}
@@ -513,18 +526,10 @@ const VideoAnalysis = () => {
 
           {/* Job ID + backend message */}
           {jobId && (
-            <div className="va-job-info">
-              <div className="va-job-row">
-                <span className="va-job-key">Job ID</span>
-                <span className="va-job-val va-mono">{jobId}</span>
-              </div>
-              {jobMsg && (
-                <div className="va-job-row">
-                  <span className="va-job-key">Status</span>
-                  <span className="va-job-val">{jobMsg}</span>
-                </div>
-              )}
-            </div>
+            <dl className="kv va-job-info">
+              <dt>Job ID</dt><dd className="mono">{jobId}</dd>
+              {jobMsg && <><dt>Status</dt><dd>{jobMsg}</dd></>}
+            </dl>
           )}
 
           {/* Processing progress */}
@@ -535,7 +540,7 @@ const VideoAnalysis = () => {
                   <div className="va-progress-bar-track">
                     <div className="va-progress-bar-fill" style={{ width: `${progress}%` }} />
                   </div>
-                  <span className="va-progress-pct">{progress}%</span>
+                  <span className="va-progress-pct mono">{progress}%</span>
                 </>
               ) : (
                 <div className="va-progress-bar-track">
@@ -547,38 +552,44 @@ const VideoAnalysis = () => {
 
           {/* Job-level error */}
           {jobError && (
-            <div className="va-job-error" role="alert">
-              <XCircle size={14} />
-              {jobError}
+            <div className="notice notice--danger" role="alert">
+              <XCircle size={16} aria-hidden="true" />
+              <div>{jobError}</div>
             </div>
           )}
-        </div>
+        </section>
 
         {/* ── Right: Results ── */}
-        <div className="va-results-panel">
+        <section className="card va-results-panel anim-in" style={{ '--i': 1 }} aria-label="Analysis results">
           {phase === 'idle' && (
             <div className="va-results-empty">
-              <Cpu size={48} />
-              <h3>No Analysis Yet</h3>
-              <p>Upload a video and click Process Video to begin.</p>
+              <span className="va-empty-icon" aria-hidden="true"><Cpu size={28} /></span>
+              <h3>No analysis yet</h3>
+              <p>Upload a video and click Process video to begin. Each job runs through these stages:</p>
+              <ol className="va-pipeline">
+                <li><span aria-hidden="true"><Layers size={16} /></span><strong>Decode</strong><small>Sample frames</small></li>
+                <li><span aria-hidden="true"><Car size={16} /></span><strong>Detect &amp; track</strong><small>Vehicles across frames</small></li>
+                <li><span aria-hidden="true"><ScanLine size={16} /></span><strong>Locate plates</strong><small>Per tracked vehicle</small></li>
+                <li><span aria-hidden="true"><Type size={16} /></span><strong>OCR</strong><small>Best reading per track</small></li>
+              </ol>
             </div>
           )}
 
           {(phase === 'uploading' || phase === 'processing') && (
             <div className="va-results-empty">
-              <Loader2 size={48} className="va-spin" />
-              <h3>{phase === 'uploading' ? 'Uploading Video…' : 'Analysing Video…'}</h3>
+              <span className="va-empty-icon va-empty-icon--busy" aria-hidden="true"><Loader2 size={28} className="va-spin" /></span>
+              <h3>{phase === 'uploading' ? 'Uploading video…' : 'Analysing video…'}</h3>
               <p>Results will appear here when the job completes.</p>
             </div>
           )}
 
           {phase === 'failed' && !jobResult && (
             <div className="va-results-empty va-results-empty--error">
-              <XCircle size={48} />
-              <h3>Analysis Failed</h3>
+              <span className="va-empty-icon va-empty-icon--error" aria-hidden="true"><XCircle size={28} /></span>
+              <h3>Analysis failed</h3>
               <p>{jobError || 'An error occurred during processing.'}</p>
-              <button className="va-retry-btn" onClick={handleReset}>
-                <RefreshCw size={14} /> Try Again
+              <button type="button" className="btn" onClick={handleReset}>
+                <RefreshCw size={14} aria-hidden="true" /> Try again
               </button>
             </div>
           )}
@@ -586,7 +597,7 @@ const VideoAnalysis = () => {
           {phase === 'completed' && jobResult && (
             <ResultDashboard result={jobResult} jobId={jobId} />
           )}
-        </div>
+        </section>
       </div>
     </div>
   );

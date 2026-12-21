@@ -1,6 +1,7 @@
 import StreamPreview from '../../components/StreamPreview';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { LayoutGrid, Maximize, RefreshCw } from 'lucide-react';
+import { Maximize, Minimize, RefreshCw, Cctv, CheckCircle2, Film, Radio } from 'lucide-react';
+import { PageHeader, StatTile, Notice } from '../../components/ui';
 import CameraVideoPlaceholder from '../../components/CameraVideoPlaceholder/CameraVideoPlaceholder';
 import { getCameras } from '../../api/cameras';
 import { processVideo, getVideoProcessingJob } from '../../api/ml';
@@ -40,6 +41,22 @@ const LiveFeed = () => {
 
   // Polling timers: { [cameraId]: intervalId }
   const pollRefs = useRef({});
+
+  // Video-wall presentation state
+  const [columns, setColumns] = useState(4);
+  const [fullscreen, setFullscreen] = useState(false);
+  const wallRef = useRef(null);
+
+  useEffect(() => {
+    const onChange = () => setFullscreen(document.fullscreenElement === wallRef.current && !!wallRef.current);
+    document.addEventListener('fullscreenchange', onChange);
+    return () => document.removeEventListener('fullscreenchange', onChange);
+  }, []);
+
+  const toggleFullscreen = () => {
+    if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
+    else wallRef.current?.requestFullscreen?.().catch(() => {});
+  };
 
   // ── Cleanup all timers on unmount ────────────────────────────
 
@@ -171,56 +188,77 @@ const LiveFeed = () => {
 
   // ── Render ───────────────────────────────────────────────────
 
+  // Registry cameras drive the wall; recorded clips exist for CAM_01–04 only.
+  const clipFor = (id) => DEMO_CAMERAS.find(c => c.cameraId === id);
+  const registry = [...cameras].sort((a, b) => String(a.camera_id).localeCompare(String(b.camera_id)));
+  const tiles = registry.length
+    ? registry.map(cam => ({ id: cam.camera_id, name: cam.name, area: cam.location, status: cam.status || 'offline', clip: clipFor(cam.camera_id) }))
+    : DEMO_CAMERAS.map(c => ({ id: c.cameraId, name: c.displayName, area: null, status: 'online', clip: c }));
+  const onlineCount = cameras.filter(c => c.status === 'online' || c.status === 'active').length;
+  const streams = cameras.filter(camera => camera.stream_enabled);
+
   return (
-    <div className="live-feed-page">
-      <div className="page-header">
-        <div>
-          <h2>Live Camera Network</h2>
-          <p>
-            Demo feeds — local video files.&nbsp;
-            <span className="lf-demo-note">Not live backend streams.</span>
-          </p>
-        </div>
-        <div className="header-actions">
-          <button className="secondary-btn" onClick={loadCameras} disabled={camLoading}>
-            <RefreshCw size={16} className={camLoading ? 'spin' : ''} />
+    <div className="page live-feed-page">
+      <PageHeader
+        eyebrow="Monitoring"
+        title="Live video wall"
+        description="Recorded clips play for cameras that have demo footage. This hosted deployment has no live RTSP ingest, so other tiles show their configured status only."
+        actions={<>
+          <div className="segmented" role="group" aria-label="Wall layout">
+            {[2, 3, 4].map(n => (
+              <button key={n} type="button" aria-pressed={columns === n} onClick={() => setColumns(n)} aria-label={`${n} columns`}>{n}×</button>
+            ))}
+          </div>
+          <button type="button" className="btn" onClick={loadCameras} disabled={camLoading}>
+            <RefreshCw size={16} className={camLoading ? 'lf-rotating' : ''} aria-hidden="true" />
             Refresh
           </button>
-          <button className="secondary-btn"><LayoutGrid size={16} /> Layout</button>
-          <button className="secondary-btn"><Maximize size={16} /> Fullscreen</button>
-        </div>
+          <button type="button" className="btn" onClick={toggleFullscreen}>
+            {fullscreen ? <Minimize size={16} aria-hidden="true" /> : <Maximize size={16} aria-hidden="true" />}
+            {fullscreen ? 'Exit fullscreen' : 'Fullscreen'}
+          </button>
+        </>}
+      />
+
+      <div className="grid grid-4">
+        <StatTile index={0} icon={Cctv} label="Cameras in registry" value={cameras.length} loading={camLoading && !cameras.length} meta="Backend camera list" />
+        <StatTile index={1} icon={CheckCircle2} tone="success" label="Configured online" value={onlineCount} loading={camLoading && !cameras.length} meta="Camera metadata status" />
+        <StatTile index={2} icon={Film} tone="warning" label="Recorded clips" value={DEMO_CAMERAS.length} meta="Bundled demo footage" />
+        <StatTile index={3} icon={Radio} tone="info" label="Live streams" value={streams.length} loading={camLoading && !cameras.length} meta={streams.length ? 'Configured RTSP / HTTP' : 'None on this deployment'} />
       </div>
 
-      {/* Backend cameras info strip */}
-      {!camLoading && !camError && cameras.length > 0 && (
-        <div className="lf-cam-strip">
-          <span className="lf-cam-count">
-            {cameras.length} camera{cameras.length !== 1 ? 's' : ''} in backend registry
-          </span>
-          <span className="lf-cam-online">
-            {cameras.filter(c => c.status === 'online').length} online
-          </span>
-        </div>
+      {camError && <Notice tone="warning">{camError} Showing the recorded clips only.</Notice>}
+
+      {streams.length > 0 && (
+        <section className="card anim-in" style={{ '--i': 4 }}>
+          <div className="card-header"><h2 className="card-title"><Radio size={18} aria-hidden="true" /> Configured live streams</h2></div>
+          <div className="lf-streams">
+            {streams.map(camera => <StreamPreview key={camera.id} camera={camera} />)}
+          </div>
+        </section>
       )}
 
-      {cameras.filter(camera => camera.stream_enabled).map(camera => <StreamPreview key={camera.id} camera={camera} />)}
-
-      {/* Demo camera grid — always 4 fixed demo cards */}
-      <div className="live-camera-grid">
-        {DEMO_CAMERAS.map(camera => (
-          <CameraVideoPlaceholder
-            key={camera.cameraId}
-            cameraId={camera.cameraId}
-            location={camera.displayName}
-            status="online"
-            isDemo={true}
-            videoSrc={camera.videoSrc}
-            detections={[]}
-            jobState={jobStates[camera.cameraId]}
-            onAnalyze={() => handleAnalyze(camera)}
-          />
-        ))}
-      </div>
+      {/* Video wall */}
+      <section ref={wallRef} className={`lf-wall lf-wall--c${columns} ${fullscreen ? 'lf-wall--fullscreen' : ''}`} aria-label="Camera video wall">
+        {fullscreen && <div className="lf-wall__bar"><strong>Video wall</strong><button type="button" className="btn btn--sm" onClick={toggleFullscreen}><Minimize size={14} aria-hidden="true" /> Exit</button></div>}
+        <div className="live-camera-grid">
+          {tiles.map((tile, i) => (
+            <div key={tile.id} className="anim-in" style={{ '--i': i + 4 }}>
+              <CameraVideoPlaceholder
+                cameraId={tile.id}
+                location={tile.name}
+                area={tile.area}
+                status={tile.status}
+                isDemo={!!tile.clip}
+                videoSrc={tile.clip?.videoSrc ?? null}
+                detections={[]}
+                jobState={tile.clip ? jobStates[tile.clip.cameraId] : null}
+                onAnalyze={tile.clip ? () => handleAnalyze(tile.clip) : null}
+              />
+            </div>
+          ))}
+        </div>
+      </section>
     </div>
   );
 };
