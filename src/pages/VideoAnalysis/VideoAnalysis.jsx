@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import { processVideo, getVideoProcessingJob } from '../../api/ml';
 import { describeApiError } from '../../api/client';
+import { getHealth } from '../../api/health';
 import { PageHeader } from '../../components/ui';
 import MlUnavailableNotice from './MlUnavailableNotice';
 import './VideoAnalysis.css';
@@ -273,6 +274,13 @@ const VideoAnalysis = () => {
   const [uploadError, setUploadError] = useState(null);
   // Backend reported that ML is disabled on this deployment
   const [mlDisabled, setMlDisabled] = useState(false);
+
+  // Say so before the user picks a file, not after a failed upload.
+  useEffect(() => {
+    let active = true;
+    getHealth().then((h) => { if (active && h?.ml_enabled === false) setMlDisabled(true); }).catch(() => {});
+    return () => { active = false; };
+  }, []);
 
   const pollRef = useRef(null);
 
