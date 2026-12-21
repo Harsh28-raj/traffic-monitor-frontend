@@ -47,6 +47,7 @@
 
 - Sign-in is required. **Ask the maintainer for demo credentials.**
 - The hosted site shows **demo data**: Delhi camera locations, vehicles, detections with synthetic plate images labelled *DEMO*, OCR reviews, watchlist entries, line crossings and alerts.
+- To load or refresh it, run these from the [backend repo](https://github.com/Harsh28-raj/ml_module) with `DATABASE_URL` set: `python scripts/seed_demo_extras.py clear`, `python scripts/manage_demo.py reset`, `python scripts/seed_demo_extras.py seed`.
 - The API runs on Render's free tier and sleeps when idle; the login screen shows *Waking server…* while it starts (30 s to about 2 minutes).
 
 ## Demo video
