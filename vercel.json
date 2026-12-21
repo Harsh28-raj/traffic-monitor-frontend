@@ -6,6 +6,7 @@
   "rewrites": [
     { "source": "/api/:path*", "destination": "https://traffic-monitor-api-gkbj.onrender.com/api/:path*" },
     { "source": "/health", "destination": "https://traffic-monitor-api-gkbj.onrender.com/health" },
+    { "source": "/ready", "destination": "https://traffic-monitor-api-gkbj.onrender.com/ready" },
     { "source": "/(.*)", "destination": "/index.html" }
   ]
 }
