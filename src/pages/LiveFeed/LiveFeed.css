@@ -16,3 +16,5 @@
 @media (max-width: 1280px) { .lf-wall--c4 .live-camera-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 1024px) { .lf-wall .live-camera-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 640px) { .lf-wall .live-camera-grid { grid-template-columns: 1fr; } .live-feed-page .segmented { display: none; } }
+
+@media (max-width: 760px) { .live-feed-page .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .live-feed-page .stat__value { font-size: var(--fs-2xl); } }
