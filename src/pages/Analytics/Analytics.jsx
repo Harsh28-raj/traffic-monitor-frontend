@@ -97,15 +97,15 @@ const Analytics = () => {
 
       {/* ── Summary KPIs ── */}
       <div className="grid grid-4">
-        <StatCard index={0} tone="accent" icon={Activity} title="Total vehicles detected"
+        <StatCard index={0} tone="accent" icon={Activity} title="Unique vehicles"
           loading={trafficLoading}
           value={trafficError ? '—' : fmtNumber(totalVehicles ?? 0)}
           spark={trafficError ? null : hourly.map(h => h.volume)}
-          meta={trafficError ? 'Unavailable' : `Across ${activeHours.length} active hours`} />
+          meta={trafficError ? 'Unavailable' : `Seen across ${activeHours.length} active hours`} />
         <StatCard index={1} tone="success" icon={Cctv} title="Cameras reporting"
           loading={cameraLoading}
           value={cameraError ? '—' : fmtNumber(cameraCount)}
-          meta={cameraError ? 'Unavailable' : `${fmtNumber(cameraTotal)} vehicles recorded in total`} />
+          meta={cameraError ? 'Unavailable' : `${fmtNumber(cameraTotal)} detections in total`} />
         <StatCard index={2} tone="info" icon={Trophy} title="Highest-volume camera"
           loading={cameraLoading}
           value={cameraError || !topCamera ? '—' : topCamera.cameraId}
@@ -187,7 +187,7 @@ const Analytics = () => {
                 </ResponsiveContainer>
                 <div className="an-donut__center" aria-hidden="true">
                   <strong className="mono">{fmtNumber(cameraTotal)}</strong>
-                  <span>vehicles</span>
+                  <span>detections</span>
                 </div>
               </div>
               <ul className="an-legend">
