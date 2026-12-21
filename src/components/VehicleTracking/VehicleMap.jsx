@@ -4,18 +4,17 @@ import 'leaflet/dist/leaflet.css';
 import L from 'leaflet';
 import MapControls from './MapControls';
 import MapLegend from './MapLegend';
-import './VehicleMap.css';
+import { Route, Loader2 } from 'lucide-react';
+import { CARTO_DARK } from '../../pages/Evidence/evidenceUtils';
 
 // ── Custom marker icons ───────────────────────────────────────────────────────
 
 const makeCameraIcon = (type) => {
-  const colors = { first: '#34D399', last: '#FB7185', mid: '#38BDF8', only: '#FBBF24' };
-  const color  = colors[type] || colors.mid;
   return new L.DivIcon({
     className: '',
-    html: `<div class="traj-marker traj-marker--${type}" style="background:${color};border-color:${color}"></div>`,
-    iconSize:   [16, 16],
-    iconAnchor: [8, 8],
+    html: `<div class="traj-marker traj-marker--${type}"><span></span></div>`,
+    iconSize:   [22, 22],
+    iconAnchor: [11, 11],
     popupAnchor:[0, -12],
   });
 };
@@ -77,6 +76,7 @@ const VehicleMap = ({
   trajectoryPoints,     // [{lat,lng,camera_id,sequence,timestamp,dwell_time}]
   layers,
   setLayers,
+  loading,
 }) => {
   const mapRef = useRef(null);
 
@@ -94,20 +94,14 @@ const VehicleMap = ({
       >
         {hasTrajectory && <BoundsController points={trajectoryPoints} />}
 
-        <TileLayer
-          url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
-          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-          className="dark-map-tiles"
-        />
+        <TileLayer url={CARTO_DARK.url} attribution={CARTO_DARK.attribution} subdomains={CARTO_DARK.subdomains} />
 
         {/* Trajectory polyline — only when ≥ 2 real points */}
         {layers.trajectory && polylinePath.length >= 2 && (
-          <Polyline
-            positions={polylinePath}
-            color="#38BDF8"
-            weight={3}
-            opacity={0.9}
-          />
+          <>
+            <Polyline positions={polylinePath} pathOptions={{ color: '#38bdf8', weight: 12, opacity: 0.16 }} />
+            <Polyline positions={polylinePath} pathOptions={{ color: '#38bdf8', weight: 3, opacity: 0.95, className: 'traj-line' }} />
+          </>
         )}
 
         {/* Camera sighting markers — one per trajectory point */}
@@ -144,16 +138,22 @@ const VehicleMap = ({
       </MapContainer>
 
       {/* Overlay when a vehicle is selected but has no trajectory */}
-      {selectedVehicleId && !hasTrajectory && (
-        <div className="map-no-trajectory">
+      {selectedVehicleId && loading && (
+        <div className="vt-map-hint" role="status">
+          <Loader2 size={16} className="vt-spin" aria-hidden="true" /> Loading route…
+        </div>
+      )}
+
+      {selectedVehicleId && !loading && !hasTrajectory && (
+        <div className="vt-map-hint">
           No trajectory data available for this vehicle.
         </div>
       )}
 
       {/* No vehicle selected hint */}
       {!selectedVehicleId && (
-        <div className="map-select-hint">
-          Select a vehicle from the sidebar to view its trajectory.
+        <div className="vt-map-hint">
+          <Route size={16} aria-hidden="true" /> Select a vehicle from the list to view its trajectory.
         </div>
       )}
 

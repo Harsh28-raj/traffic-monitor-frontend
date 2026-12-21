@@ -4,6 +4,8 @@ import VehicleSidebar from './VehicleSidebar';
 import VehicleMap from './VehicleMap';
 import VehicleDetails from './VehicleDetails';
 import { getVehicles, getVehicle, getVehicleDetections, getVehicleTrajectory } from '../../api/vehicles';
+import { Car, Activity, MapPin, Camera } from 'lucide-react';
+import { PageHeader, StatTile, Badge, Notice } from '../ui';
 import './VehicleTracking.css';
 
 /**
@@ -211,32 +213,40 @@ const VehicleTracking = () => {
     active: vehicles.filter(v => (v.status || '').toLowerCase() === 'active').length,
   };
 
+  const selectedPlate = vehicleDetail?.plate_number || vehicles.find(v => v.id === selectedVehicleId)?.plate_number;
+  const cameraCount = new Set(trajectoryPoints.map(p => p.camera_id).filter(Boolean)).size;
+
   return (
-    <div className="vt-container">
-      <div className="vt-header">
-        <div className="vt-header-title">
-          <h2>AI VEHICLE INTELLIGENCE</h2>
-          <span className="live-badge"><span className="live-dot"></span> LIVE</span>
-        </div>
-        <div className="vt-header-stats">
-          <span><strong>{stats.total}</strong> VEHICLES</span>
-          <span><strong>{stats.active}</strong> ACTIVE</span>
-          {selectedVehicleId && trajectoryPoints.length > 0 && (
-            <span><strong>{trajectoryPoints.length}</strong> SIGHTINGS</span>
-          )}
-        </div>
+    <div className="page vt-page">
+      <PageHeader
+        eyebrow="Multi-camera tracking"
+        title="Vehicle trajectories"
+        description="Search a plate, then follow its recorded route across camera sites. Lines connect recorded camera locations in time order."
+        actions={<Badge tone="success" dot live>Live index</Badge>}
+      />
+
+      <div className="grid grid-4">
+        <StatTile index={0} loading={listLoading} icon={Car} label="Tracked vehicles" value={stats.total} meta="Distinct plate identities" />
+        <StatTile index={1} loading={listLoading} icon={Activity} tone="success" label="Active" value={stats.active} meta="Status reported by the backend" />
+        <StatTile index={2} icon={MapPin} tone="info" label="Sightings on route"
+          value={selectedVehicleId && !detailLoading ? trajectoryPoints.length : '—'}
+          meta={selectedPlate ? `For ${selectedPlate}` : 'Select a vehicle'} />
+        <StatTile index={3} icon={Camera} tone="warning" label="Cameras on route"
+          value={selectedVehicleId && !detailLoading ? cameraCount : '—'}
+          meta={selectedPlate ? 'Distinct camera sites' : 'Select a vehicle'} />
       </div>
 
-      <div className="vt-main">
-        {/* Plate-not-found banner */}
-        {plateNotFound && searchParams.get('plate') && (
-          <div className="vt-plate-banner">
-            Vehicle record not available for trajectory: <strong>{searchParams.get('plate')}</strong>
-          </div>
-        )}
+      {/* Plate-not-found banner */}
+      {plateNotFound && searchParams.get('plate') && (
+        <Notice tone="warning">
+          Vehicle record not available for trajectory: <strong className="mono">{searchParams.get('plate')}</strong>
+        </Notice>
+      )}
 
+      <div className={`vt-shell ${selectedVehicleId ? 'has-selection' : ''}`}>
         <VehicleSidebar
           vehicles={filteredVehicles}
+          total={vehicles.length}
           loading={listLoading}
           error={listError}
           selectedVehicleId={selectedVehicleId}
@@ -245,7 +255,7 @@ const VehicleTracking = () => {
           setSearchTerm={setSearchTerm}
         />
 
-        <div className="vt-map-area">
+        <div className="vt-map-area card card--flush anim-in" style={{ '--i': 5 }}>
           <VehicleMap
             vehicles={filteredVehicles}
             selectedVehicleId={selectedVehicleId}
@@ -253,21 +263,20 @@ const VehicleTracking = () => {
             layers={layers}
             setLayers={setLayers}
             onSelectVehicle={handleSelectVehicle}
+            loading={detailLoading}
           />
         </div>
 
-        {selectedVehicleId && (
-          <VehicleDetails
-            vehicleId={selectedVehicleId}
-            vehicleDetail={vehicleDetail}
-            detections={detections}
-            trajectoryRaw={trajectoryRaw}
-            trajectoryPoints={trajectoryPoints}
-            loading={detailLoading}
-            error={detailError}
-            onClose={() => handleSelectVehicle(null)}
-          />
-        )}
+        <VehicleDetails
+          vehicleId={selectedVehicleId}
+          vehicleDetail={vehicleDetail}
+          detections={detections}
+          trajectoryRaw={trajectoryRaw}
+          trajectoryPoints={trajectoryPoints}
+          loading={detailLoading}
+          error={detailError}
+          onClose={() => handleSelectVehicle(null)}
+        />
       </div>
     </div>
   );

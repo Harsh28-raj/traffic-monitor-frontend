@@ -1,19 +1,18 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  ShieldAlert, Search, Filter, X,
-  ChevronDown, RefreshCw, CheckCircle2, Clock,
-  ChevronRight, Loader2,
+  ShieldAlert, Search, X, RefreshCw, CheckCircle2, Clock, ChevronRight, Loader2, Bell, BellRing,
+  AlertOctagon, AlertTriangle, Info, Eye, History, FileSearch, Camera, Car, Database,
 } from 'lucide-react';
 import { getAlerts, getAlert, resolveAlert } from '../../api/alerts';
 import { request } from '../../api/client';
 import { Link } from 'react-router-dom';
+import { PageHeader, StatTile, Badge, EmptyState, Notice, Skeleton } from '../../components/ui';
+import { fmtAgo } from '../../components/ui/format';
 import './Alerts.css';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
 const PAGE_LIMIT = 50;
-
-
 
 const TYPE_LABELS = {
   IMPOSSIBLE_TRANSITION: 'Impossible Transition',
@@ -23,25 +22,22 @@ const TYPE_LABELS = {
   LOITERING:             'Loitering',
 };
 
-const humanType = (t) => TYPE_LABELS[t] || t?.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase()) || '—';
+const humanType = (t) => TYPE_LABELS[t] || t?.replace(/_/g, ' ').toLowerCase().replace(/\b\w/g, c => c.toUpperCase()) || '—';
 
-const normSev = (raw = '') => raw.toUpperCase();
+const normSev = (raw = '') => (raw || '').toUpperCase();
+
+const SEVERITY_ORDER = ['CRITICAL', 'HIGH', 'WARNING', 'MEDIUM', 'LOW', 'INFO'];
+const SEV_META = {
+  CRITICAL: { tone: 'critical', icon: AlertOctagon },
+  HIGH:     { tone: 'high', icon: AlertTriangle },
+  WARNING:  { tone: 'warning', icon: AlertTriangle },
+  MEDIUM:   { tone: 'warning', icon: AlertTriangle },
+  LOW:      { tone: 'low', icon: Info },
+  INFO:     { tone: 'low', icon: Info },
+};
+const sevMeta = (s) => SEV_META[normSev(s)] || { tone: 'low', icon: Info };
 
 // ─── Time helpers ─────────────────────────────────────────────────────────────
-
-const relativeTime = (iso) => {
-  if (!iso) return '—';
-  try {
-    const diff = Date.now() - new Date(iso).getTime();
-    const s = Math.floor(diff / 1000);
-    if (s < 60)   return `${s}s ago`;
-    const m = Math.floor(s / 60);
-    if (m < 60)   return `${m}m ago`;
-    const h = Math.floor(m / 60);
-    if (h < 24)   return `${h}h ago`;
-    return `${Math.floor(h / 24)}d ago`;
-  } catch { return '—'; }
-};
 
 const fullTime = (iso) => {
   if (!iso) return '—';
@@ -63,51 +59,41 @@ const META_LABELS = {
   dwell_time_seconds:  'Dwell Time',
 };
 
+const metaValue = (v) => (typeof v === 'number' && !Number.isInteger(v) ? v.toFixed(2) : String(v));
+
 const MetadataRows = ({ meta }) => {
   if (!meta || typeof meta !== 'object' || Object.keys(meta).length === 0) {
-    return <p className="al-meta-empty">No additional metadata.</p>;
+    return <p className="muted">No additional metadata.</p>;
   }
   return (
-    <dl className="al-meta-grid">
+    <dl className="kv">
       {Object.entries(meta).map(([k, v]) => (
         <React.Fragment key={k}>
           <dt>{META_LABELS[k] || k.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase())}</dt>
-          <dd>{String(v)}</dd>
+          <dd className="mono">{metaValue(v)}</dd>
         </React.Fragment>
       ))}
     </dl>
   );
 };
 
-// ─── Severity badge ───────────────────────────────────────────────────────────
+// ─── Badges ───────────────────────────────────────────────────────────────────
 
-const SevBadge = ({ severity }) => (
-  <span
-    className={`al-sev-badge al-sev-${(severity || 'low').toLowerCase()}`}
-    aria-label={`Severity: ${severity}`}
-  >
-    {(severity || '—').toUpperCase()}
-  </span>
-);
+const SevBadge = ({ severity }) => {
+  const { tone, icon: Icon } = sevMeta(severity);
+  return (
+    <span className={`al-sev al-sev--${tone}`} aria-label={`Severity: ${severity}`}>
+      <Icon size={12} aria-hidden="true" />
+      {(severity || '—').toUpperCase()}
+    </span>
+  );
+};
 
-// ─── Status badge ─────────────────────────────────────────────────────────────
-
-const StatusBadge = ({ resolvedAt }) =>
-  resolvedAt
-    ? <span className="al-status-badge al-status-resolved">Resolved</span>
-    : <span className="al-status-badge al-status-open">Open</span>;
-
-// ─── Skeleton row ─────────────────────────────────────────────────────────────
-
-const SkeletonRow = () => (
-  <div className="al-skeleton-row" aria-hidden="true">
-    <div className="al-sk al-sk-badge" />
-    <div className="al-sk al-sk-text" />
-    <div className="al-sk al-sk-short" />
-    <div className="al-sk al-sk-short" />
-    <div className="al-sk al-sk-tiny" />
-  </div>
-);
+const StatusBadge = ({ alert }) => {
+  if (alert?.resolved_at) return <Badge tone="success"><CheckCircle2 size={12} aria-hidden="true" />Resolved</Badge>;
+  if (alert?.acknowledged_at) return <Badge tone="accent"><Eye size={12} aria-hidden="true" />Acknowledged</Badge>;
+  return <Badge tone="danger" dot live>Open</Badge>;
+};
 
 // ─── Details Drawer ───────────────────────────────────────────────────────────
 
@@ -153,7 +139,7 @@ const DetailsDrawer = ({ alertId, listAlert, onClose, onResolved }) => {
       setDetail(res.alert);
       onResolved(res.alert);
     } catch {
-      setResolveMsg({ type: 'error', text: 'Failed to resolve alert. Please try again.' });
+      setResolveMsg({ type: 'danger', text: 'Failed to resolve alert. Please try again.' });
     } finally {
       setResolving(false);
     }
@@ -166,231 +152,167 @@ const DetailsDrawer = ({ alertId, listAlert, onClose, onResolved }) => {
     try {
       const response = await request(`/api/v1/alerts/${encodeURIComponent(alertId)}/acknowledge`, { method:'PATCH' });
       setDetail(response.alert); onResolved(response.alert);
-    } catch { setResolveMsg({type:'error', text:'Unable to acknowledge this alert.'}); }
+    } catch { setResolveMsg({type:'danger', text:'Unable to acknowledge this alert.'}); }
     finally { setResolving(false); }
   };
   const loadHistory = async () => {
     try { setHistory(await request(`/api/v1/alerts/${encodeURIComponent(alertId)}/history`)); }
-    catch { setResolveMsg({type:'error', text:'Unable to load alert history.'}); }
+    catch { setResolveMsg({type:'danger', text:'Unable to load alert history.'}); }
   };
+  const plate = a?.metadata_json?.plate;
+  const tone = sevMeta(a?.severity).tone;
 
   return (
     <>
-      {/* Backdrop */}
-      <div className="al-drawer-backdrop" onClick={onClose} aria-hidden="true" />
+      <div className="overlay" onClick={onClose} aria-hidden="true" />
 
-      <aside className="al-drawer" role="complementary" aria-label="Alert details">
-        {/* Header */}
-        <div className="al-drawer-header">
-          <div className="al-drawer-title">
+      <aside className={`drawer al-drawer al-drawer--${tone}`} role="dialog" aria-modal="true" aria-label="Alert details">
+        <div className="drawer__header">
+          <div className="al-drawer__title">
             <SevBadge severity={a?.severity} />
-            <h2>Alert Details</h2>
+            <h2>{a ? humanType(a.type) : 'Alert details'}</h2>
           </div>
-          <button
-            ref={closeRef}
-            className="al-drawer-close"
-            onClick={onClose}
-            aria-label="Close details"
-          >
-            <X size={18} />
+          <button ref={closeRef} className="btn btn--ghost btn--icon" onClick={onClose} aria-label="Close details">
+            <X size={18} aria-hidden="true" />
           </button>
         </div>
 
-        {/* Fetching overlay */}
-        {fetching && (
-          <div className="al-drawer-fetching">
-            <Loader2 size={20} className="al-spin" />
-            <span>Refreshing alert…</span>
-          </div>
-        )}
-
-        {/* 404 */}
-        {notFound && !fetching && (
-          <div className="al-drawer-404">
-            <ShieldAlert size={40} />
-            <p>This alert is no longer available.</p>
-          </div>
-        )}
-
-        {/* Content */}
-        {!notFound && a && (
-          <div className="al-drawer-body">
-
-            {/* Resolve message */}
-            {resolveMsg && (
-              <div className={`al-resolve-msg al-resolve-msg--${resolveMsg.type}`}>
-                {resolveMsg.text}
-              </div>
-            )}
-
-            {/* Status + action */}
-            <div className="al-drawer-status-row">
-              <StatusBadge resolvedAt={a.resolved_at} />
-              {canReview && !a.resolved_at && !a.acknowledged_at && <button onClick={handleAcknowledge} disabled={resolving}>Acknowledge alert</button>}
-              {canReview && !a.resolved_at && (
-                <button
-                  className="al-resolve-btn"
-                  onClick={handleResolve}
-                  disabled={resolving}
-                  aria-busy={resolving}
-                >
-                  {resolving
-                    ? <><Loader2 size={14} className="al-spin" /> Resolving…</>
-                    : <><CheckCircle2 size={14} /> Resolve</>}
-                </button>
-              )}
+        <div className="drawer__body">
+          {fetching && (
+            <div className="al-drawer__fetching" role="status">
+              <Loader2 size={14} className="al-spin" aria-hidden="true" /> Refreshing alert…
             </div>
-            {a.acknowledged_at && <p>Acknowledged by {a.acknowledged_by} · {fullTime(a.acknowledged_at)}</p>}
-            <button onClick={loadHistory}>View alert history</button>
-            {history && <ol>{history.map(row => <li key={row.id}>{row.action} · {row.reviewer} · {fullTime(row.created_at)}</li>)}</ol>}
-            {a.metadata_json?.plate && <p><Link to={`/evidence?plate=${encodeURIComponent(a.metadata_json.plate)}&camera=${encodeURIComponent(a.camera_id || '')}`}>View matching plate evidence</Link></p>}
+          )}
 
-            {/* Core fields */}
-            <section className="al-drawer-section">
-              <h3>Alert Information</h3>
-              <dl className="al-detail-grid">
-                <dt>Alert ID</dt>
-                <dd className="al-mono">{a.id}</dd>
+          {notFound && !fetching && (
+            <EmptyState icon={ShieldAlert} title="Alert unavailable">This alert is no longer available.</EmptyState>
+          )}
 
-                <dt>Severity</dt>
-                <dd><SevBadge severity={a.severity} /></dd>
+          {!notFound && a && (
+            <>
+              {resolveMsg && <Notice tone={resolveMsg.type}>{resolveMsg.text}</Notice>}
 
-                <dt>Type</dt>
-                <dd>{humanType(a.type)}</dd>
+              <div className="al-drawer__hero">
+                <p className="al-drawer__message">{a.message || '—'}</p>
+                <div className="row">
+                  <StatusBadge alert={a} />
+                  {a.source === 'demo' && <Badge tone="info"><Database size={12} aria-hidden="true" />DEMO</Badge>}
+                  <span className="muted al-drawer__ago"><Clock size={12} aria-hidden="true" />{fmtAgo(a.created_at)}</span>
+                </div>
+              </div>
 
-                <dt>Source</dt>
-                <dd>{a.source || '—'}</dd>
+              {canReview && !a.resolved_at && (
+                <div className="al-drawer__actions">
+                  {!a.acknowledged_at && (
+                    <button className="btn" onClick={handleAcknowledge} disabled={resolving}>
+                      <Eye size={16} aria-hidden="true" />Acknowledge alert
+                    </button>
+                  )}
+                  <button className="btn btn--primary" onClick={handleResolve} disabled={resolving} aria-busy={resolving}>
+                    {resolving
+                      ? <><Loader2 size={16} className="al-spin" aria-hidden="true" /> Resolving…</>
+                      : <><CheckCircle2 size={16} aria-hidden="true" /> Resolve</>}
+                  </button>
+                </div>
+              )}
 
-                <dt>Vehicle ID</dt>
-                <dd>{a.vehicle_id || <span className="al-muted">Unlinked vehicle</span>}</dd>
+              {a.acknowledged_at && (
+                <Notice tone="info">Acknowledged by <strong>{a.acknowledged_by}</strong> · {fullTime(a.acknowledged_at)}</Notice>
+              )}
 
-                <dt>Camera ID</dt>
-                <dd>{a.camera_id || '—'}</dd>
+              {plate && (
+                <Link className="btn btn--ghost al-drawer__link" to={`/evidence?plate=${encodeURIComponent(plate)}&camera=${encodeURIComponent(a.camera_id || '')}`}>
+                  <FileSearch size={16} aria-hidden="true" />View matching plate evidence
+                </Link>
+              )}
 
-                <dt>Created</dt>
-                <dd title={fullTime(a.created_at)}>{fullTime(a.created_at)}</dd>
+              <section className="al-drawer__section">
+                <h3>Alert information</h3>
+                <dl className="kv">
+                  <dt>Alert ID</dt><dd className="mono">{a.id}</dd>
+                  <dt>Severity</dt><dd><SevBadge severity={a.severity} /></dd>
+                  <dt>Type</dt><dd>{humanType(a.type)}</dd>
+                  <dt>Source</dt><dd>{a.source || '—'}</dd>
+                  <dt>Vehicle ID</dt><dd className="mono">{a.vehicle_id || <span className="muted">Unlinked vehicle</span>}</dd>
+                  <dt>Camera ID</dt><dd className="mono">{a.camera_id || '—'}</dd>
+                  <dt>Created</dt><dd>{fullTime(a.created_at)}</dd>
+                  <dt>Resolved</dt><dd>{a.resolved_at ? fullTime(a.resolved_at) : <span className="muted">Not resolved</span>}</dd>
+                </dl>
+              </section>
 
-                <dt>Resolved</dt>
-                <dd>
-                  {a.resolved_at
-                    ? fullTime(a.resolved_at)
-                    : <span className="al-muted">Not resolved</span>}
-                </dd>
-              </dl>
-            </section>
+              <section className="al-drawer__section">
+                <h3>Metadata</h3>
+                <MetadataRows meta={a.metadata_json} />
+              </section>
 
-            {/* Message */}
-            <section className="al-drawer-section">
-              <h3>Message</h3>
-              <p className="al-drawer-message">{a.message || '—'}</p>
-            </section>
-
-            {/* Metadata */}
-            <section className="al-drawer-section">
-              <h3>Metadata</h3>
-              <MetadataRows meta={a.metadata_json} />
-            </section>
-
-          </div>
-        )}
+              <section className="al-drawer__section">
+                <div className="al-drawer__section-head">
+                  <h3>History</h3>
+                  <button className="btn btn--ghost btn--sm" onClick={loadHistory}><History size={14} aria-hidden="true" />View alert history</button>
+                </div>
+                {history && (history.length === 0
+                  ? <p className="muted">No recorded actions yet.</p>
+                  : <ol className="al-history">{history.map(row => (
+                    <li key={row.id}>
+                      <span className="al-history__dot" aria-hidden="true" />
+                      <div><strong>{row.action}</strong> · {row.reviewer}<div className="muted">{fullTime(row.created_at)}</div></div>
+                    </li>
+                  ))}</ol>)}
+              </section>
+            </>
+          )}
+        </div>
       </aside>
     </>
   );
 };
 
-// ─── Summary strip ────────────────────────────────────────────────────────────
+// ─── Summary tiles ────────────────────────────────────────────────────────────
 
-const SummaryStrip = ({ alerts }) => {
-  const total    = alerts.length;
+const SummaryTiles = ({ alerts, loading }) => {
   const open     = alerts.filter(a => !a.resolved_at).length;
+  const acked    = alerts.filter(a => !a.resolved_at && a.acknowledged_at).length;
   const resolved = alerts.filter(a =>  a.resolved_at).length;
-  const critical = alerts.filter(a => normSev(a.severity) === 'CRITICAL').length;
-  const high     = alerts.filter(a => normSev(a.severity) === 'HIGH').length;
-
+  const critical = alerts.filter(a => normSev(a.severity) === 'CRITICAL' && !a.resolved_at).length;
   return (
-    <div className="al-summary" role="status" aria-live="polite">
-      <div className="al-summary-item">
-        <span className="al-sum-num">{total}</span>
-        <span className="al-sum-lbl">Total Loaded</span>
-      </div>
-      <div className="al-summary-divider" />
-      <div className="al-summary-item">
-        <span className="al-sum-num al-sum-open">{open}</span>
-        <span className="al-sum-lbl">Open</span>
-      </div>
-      <div className="al-summary-item">
-        <span className="al-sum-num al-sum-resolved">{resolved}</span>
-        <span className="al-sum-lbl">Resolved</span>
-      </div>
-      <div className="al-summary-divider" />
-      <div className="al-summary-item">
-        <span className="al-sum-num al-sum-critical">{critical}</span>
-        <span className="al-sum-lbl">Critical</span>
-      </div>
-      <div className="al-summary-item">
-        <span className="al-sum-num al-sum-high">{high}</span>
-        <span className="al-sum-lbl">High</span>
-      </div>
+    <div className="grid grid-4" role="status" aria-live="polite">
+      <StatTile index={0} loading={loading} icon={Bell} label="Alerts loaded" value={alerts.length} meta="Newest first" />
+      <StatTile index={1} loading={loading} icon={BellRing} tone="warning" label="Open" value={open} meta={`${acked} acknowledged, awaiting resolution`} />
+      <StatTile index={2} loading={loading} icon={AlertOctagon} tone="danger" label="Open critical" value={critical} meta="Needs immediate attention" />
+      <StatTile index={3} loading={loading} icon={CheckCircle2} tone="success" label="Resolved" value={resolved}
+        meta={alerts.length ? `${Math.round((resolved / alerts.length) * 100)}% of loaded alerts` : '—'} />
     </div>
   );
 };
 
 // ─── Alert row ────────────────────────────────────────────────────────────────
 
-const AlertRow = ({ alert, isSelected, onView }) => {
-  const isResolved = !!alert.resolved_at;
-  const sev = (alert.severity || 'low').toLowerCase();
-
+const AlertRow = ({ alert, isSelected, onView, index }) => {
+  const tone = sevMeta(alert.severity).tone;
   return (
     <div
-      className={`al-row al-row--${sev} ${isResolved ? 'al-row--resolved' : ''} ${isSelected ? 'al-row--selected' : ''}`}
+      className={`al-row al-row--${tone} anim-in ${alert.resolved_at ? 'is-resolved' : ''} ${isSelected ? 'is-selected' : ''}`}
+      style={{ '--i': Math.min(index, 12) }}
       onClick={onView}
       role="button"
       tabIndex={0}
-      onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && onView()}
+      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onView(); } }}
       aria-label={`View alert ${alert.id}`}
     >
-      {/* Severity stripe */}
-      <div className="al-row-stripe" aria-hidden="true" />
-
-      {/* Severity badge */}
-      <div className="al-row-sev">
-        <SevBadge severity={alert.severity} />
+      <div className="al-row__sev"><SevBadge severity={alert.severity} /></div>
+      <div className="al-row__main">
+        <div className="al-row__type">{humanType(alert.type)}</div>
+        <p className="al-row__msg">{alert.message || '—'}</p>
       </div>
-
-      {/* Main content */}
-      <div className="al-row-body">
-        <div className="al-row-top">
-          <span className="al-row-type">{humanType(alert.type)}</span>
-          <span className="al-row-camera">{alert.camera_id || '—'}</span>
-        </div>
-        <p className="al-row-msg">{alert.message || '—'}</p>
-        <div className="al-row-bottom">
-          <span className="al-row-vehicle">
-            {alert.vehicle_id || <span className="al-muted">Unlinked vehicle</span>}
-          </span>
-        </div>
+      <div className="al-row__refs">
+        <span><Camera size={13} aria-hidden="true" /><span className="mono">{alert.camera_id || '—'}</span></span>
+        <span><Car size={13} aria-hidden="true" />{alert.vehicle_id ? <span className="mono">{alert.vehicle_id}</span> : <span className="muted">Unlinked</span>}</span>
       </div>
-
-      {/* Right column */}
-      <div className="al-row-right">
-        <StatusBadge resolvedAt={alert.resolved_at} />
-        <span
-          className="al-row-time"
-          title={fullTime(alert.created_at)}
-          aria-label={`Created ${fullTime(alert.created_at)}`}
-        >
-          <Clock size={11} aria-hidden="true" />
-          {relativeTime(alert.created_at)}
-        </span>
-        <button
-          className="al-row-view"
-          onClick={(e) => { e.stopPropagation(); onView(); }}
-          aria-label="View alert details"
-        >
-          <ChevronRight size={16} />
-        </button>
+      <div className="al-row__status"><StatusBadge alert={alert} /></div>
+      <div className="al-row__time" title={fullTime(alert.created_at)}>
+        <Clock size={12} aria-hidden="true" />{fmtAgo(alert.created_at)}
       </div>
+      <ChevronRight size={16} className="al-row__chev" aria-hidden="true" />
     </div>
   );
 };
@@ -415,8 +337,6 @@ const Alerts = () => {
   const [drawerAlertId, setDrawerAlertId]     = useState(null);
   const [drawerListAlert, setDrawerListAlert] = useState(null);
 
-  // ── Load first page ──────────────────────────────────────────────────────
-
   // Fetch only: state updates happen in promise callbacks, so the mount effect
   // can call it directly (loading already starts as true).
   const fetchInitial = useCallback(() => {
@@ -424,7 +344,6 @@ const Alerts = () => {
     return getAlerts({ skip: 0, limit: PAGE_LIMIT })
       .then(data => {
         const arr  = Array.isArray(data) ? data : [];
-        // Sort newest first
         arr.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
         setAlerts(arr);
         setHasMore(arr.length === PAGE_LIMIT);
@@ -442,8 +361,6 @@ const Alerts = () => {
   }, [fetchInitial]);
 
   useEffect(() => { fetchInitial(); }, [fetchInitial]);
-
-  // ── Load more ────────────────────────────────────────────────────────────
 
   const loadMore = async () => {
     if (loadingMore || !hasMore) return;
@@ -466,17 +383,19 @@ const Alerts = () => {
     }
   };
 
-  // ── After resolve: replace in list ──────────────────────────────────────
-
   const handleResolved = useCallback((updatedAlert) => {
     setAlerts(prev => prev.map(a => a.id === updatedAlert.id ? updatedAlert : a));
     setDrawerListAlert(updatedAlert);
   }, []);
 
+  const closeDrawer = useCallback(() => { setDrawerAlertId(null); setDrawerListAlert(null); }, []);
+
   // ── Derived filter values ────────────────────────────────────────────────
 
   const cameras = ['ALL', ...Array.from(new Set(alerts.map(a => a.camera_id).filter(Boolean))).sort()];
-
+  const present = new Set(alerts.map(a => normSev(a.severity)).filter(Boolean));
+  const severities = [...SEVERITY_ORDER.filter(s => present.has(s) || ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW'].includes(s)),
+    ...[...present].filter(s => !SEVERITY_ORDER.includes(s))];
 
   const filtered = alerts.filter(a => {
     const term = search.toLowerCase();
@@ -501,200 +420,116 @@ const Alerts = () => {
     setSearch(''); setSevFilter('ALL'); setStateFilter('ALL'); setCamFilter('ALL');
   };
 
-  // ── Render ───────────────────────────────────────────────────────────────
-
   return (
-    <div className="al-page">
-      {/* Page header */}
-      <div className="al-page-header">
-        <div>
-          <h1 className="al-page-title">System Alerts</h1>
-          <p className="al-page-sub">Manage and resolve high-priority traffic incidents</p>
-        </div>
-        <button className="al-refresh-btn" onClick={loadInitial} disabled={loading} aria-label="Refresh alerts">
-          <RefreshCw size={15} className={loading ? 'al-spin' : ''} />
-          Refresh
-        </button>
-      </div>
+    <div className="page al-page">
+      <PageHeader eyebrow="Incident response" title="System alerts"
+        description="Triage rule-based traffic alerts: impossible transitions, watchlist matches and low-confidence reads. Acknowledge to claim, resolve when handled."
+        actions={
+          <button className="btn" onClick={loadInitial} disabled={loading} aria-label="Refresh alerts">
+            <RefreshCw size={16} className={loading ? 'al-spin' : ''} aria-hidden="true" />Refresh
+          </button>
+        } />
 
-      {/* Summary strip */}
-      {!loading && !apiError && <SummaryStrip alerts={alerts} />}
+      {!apiError && <SummaryTiles alerts={alerts} loading={loading} />}
 
-      {/* Filter toolbar */}
       {!loading && !apiError && (
-        <div className="al-toolbar" role="search">
-          {/* Search */}
-          <div className="al-search-wrap">
-            <Search size={15} className="al-search-icon" aria-hidden="true" />
-            <input
-              className="al-search"
-              type="search"
-              placeholder="Search ID, vehicle, camera, type, message…"
-              value={search}
-              onChange={e => setSearch(e.target.value)}
-              aria-label="Search alerts"
-            />
-            {search && (
-              <button className="al-search-clear" onClick={() => setSearch('')} aria-label="Clear search">
-                <X size={14} />
-              </button>
-            )}
+        <div className="toolbar al-toolbar anim-fade" role="search">
+          <div className="field al-toolbar__search">
+            <label htmlFor="al-search">Search</label>
+            <div className="al-search">
+              <Search size={15} className="al-search__icon" aria-hidden="true" />
+              <input id="al-search" className="input" type="search" placeholder="ID, vehicle, camera, type, message…"
+                value={search} onChange={e => setSearch(e.target.value)} aria-label="Search alerts" />
+              {search && (
+                <button className="al-search__clear" onClick={() => setSearch('')} aria-label="Clear search"><X size={14} aria-hidden="true" /></button>
+              )}
+            </div>
           </div>
-
-          {/* Severity */}
-          <div className="al-select-wrap">
-            <Filter size={13} aria-hidden="true" />
-            <select
-              className="al-select"
-              value={sevFilter}
-              onChange={e => setSevFilter(e.target.value)}
-              aria-label="Filter by severity"
-            >
-              <option value="ALL">All Severities</option>
-              {['CRITICAL','HIGH','MEDIUM','LOW'].map(s => (
-                <option key={s} value={s}>{s.charAt(0) + s.slice(1).toLowerCase()}</option>
-              ))}
+          <div className="field">
+            <label htmlFor="al-sev">Severity</label>
+            <select id="al-sev" className="select" value={sevFilter} onChange={e => setSevFilter(e.target.value)} aria-label="Filter by severity">
+              <option value="ALL">All severities</option>
+              {severities.map(s => <option key={s} value={s}>{s.charAt(0) + s.slice(1).toLowerCase()}</option>)}
             </select>
-            <ChevronDown size={13} aria-hidden="true" />
           </div>
-
-          {/* State */}
-          <div className="al-select-wrap">
-            <select
-              className="al-select"
-              value={stateFilter}
-              onChange={e => setStateFilter(e.target.value)}
-              aria-label="Filter by state"
-            >
-              <option value="ALL">All States</option>
+          <div className="field">
+            <label htmlFor="al-state">State</label>
+            <select id="al-state" className="select" value={stateFilter} onChange={e => setStateFilter(e.target.value)} aria-label="Filter by state">
+              <option value="ALL">All states</option>
               <option value="OPEN">Open</option>
               <option value="RESOLVED">Resolved</option>
             </select>
-            <ChevronDown size={13} aria-hidden="true" />
           </div>
-
-          {/* Camera */}
-          <div className="al-select-wrap">
-            <select
-              className="al-select"
-              value={camFilter}
-              onChange={e => setCamFilter(e.target.value)}
-              aria-label="Filter by camera"
-            >
-              {cameras.map(c => (
-                <option key={c} value={c}>{c === 'ALL' ? 'All Cameras' : c}</option>
-              ))}
+          <div className="field">
+            <label htmlFor="al-cam">Camera</label>
+            <select id="al-cam" className="select" value={camFilter} onChange={e => setCamFilter(e.target.value)} aria-label="Filter by camera">
+              {cameras.map(c => <option key={c} value={c}>{c === 'ALL' ? 'All cameras' : c}</option>)}
             </select>
-            <ChevronDown size={13} aria-hidden="true" />
           </div>
-
-          {/* Reset */}
           {hasActiveFilters && (
-            <button className="al-reset-btn" onClick={resetFilters} aria-label="Reset all filters">
-              <X size={13} /> Reset
-            </button>
+            <button className="btn btn--ghost" onClick={resetFilters} aria-label="Reset all filters"><X size={14} aria-hidden="true" />Reset</button>
           )}
-
-          {/* Result count */}
-          <span className="al-result-count" aria-live="polite">
-            {filtered.length} / {alerts.length}
-          </span>
+          <span className="al-count mono" aria-live="polite">{filtered.length} / {alerts.length}</span>
         </div>
       )}
 
-      {/* ── States ── */}
-
-      {/* Loading skeleton */}
       {loading && (
-        <div className="al-feed" aria-busy="true" aria-label="Loading alerts">
-          {Array.from({ length: 8 }).map((_, i) => <SkeletonRow key={i} />)}
+        <div className="card card--flush al-list" aria-busy="true" aria-label="Loading alerts">
+          {Array.from({ length: 8 }).map((_, i) => (
+            <div key={i} className="al-row al-row--skeleton" aria-hidden="true">
+              <Skeleton height={22} width={90} /><div><Skeleton height={14} width="40%" /><Skeleton height={12} width="75%" style={{ marginTop: 6 }} /></div>
+              <Skeleton height={14} width="70%" /><Skeleton height={22} width={80} /><Skeleton height={12} width={50} />
+            </div>
+          ))}
         </div>
       )}
 
-      {/* API error */}
       {!loading && apiError && (
-        <div className="al-error-state">
-          <ShieldAlert size={48} aria-hidden="true" />
-          <h3>Unable to Load Alerts</h3>
-          <p>{apiError}</p>
-          <button className="al-retry-btn" onClick={loadInitial}>
-            <RefreshCw size={15} /> Retry
-          </button>
+        <div className="card">
+          <EmptyState icon={ShieldAlert} title="Unable to load alerts"
+            action={<button className="btn btn--primary" onClick={loadInitial}><RefreshCw size={16} aria-hidden="true" />Retry</button>}>
+            {apiError}
+          </EmptyState>
         </div>
       )}
 
-      {/* Empty — no alerts at all */}
       {!loading && !apiError && alerts.length === 0 && (
-        <div className="al-empty-state">
-          <CheckCircle2 size={48} aria-hidden="true" />
-          <h3>No Alerts</h3>
-          <p>The city network is clear.</p>
-        </div>
+        <div className="card"><EmptyState icon={CheckCircle2} title="No alerts">The city network is clear.</EmptyState></div>
       )}
 
-      {/* No filter matches */}
       {!loading && !apiError && alerts.length > 0 && filtered.length === 0 && (
-        <div className="al-empty-state">
-          <Search size={48} aria-hidden="true" />
-          <h3>No Matching Alerts</h3>
-          <p>Try adjusting your filters.</p>
-          <button className="al-retry-btn" onClick={resetFilters}>
-            <X size={15} /> Clear Filters
-          </button>
+        <div className="card">
+          <EmptyState icon={Search} title="No matching alerts"
+            action={<button className="btn" onClick={resetFilters}><X size={16} aria-hidden="true" />Clear filters</button>}>
+            Try adjusting your filters.
+          </EmptyState>
         </div>
       )}
 
-      {/* Alert feed */}
       {!loading && !apiError && filtered.length > 0 && (
-        <>
-          {/* Column headers */}
-          <div className="al-feed-header" aria-hidden="true">
-            <span className="al-fh-sev">SEV</span>
-            <span className="al-fh-body">TYPE / MESSAGE / VEHICLE</span>
-            <span className="al-fh-right">STATUS / TIME</span>
+        <div className="card card--flush al-list">
+          <div className="al-list__head" aria-hidden="true">
+            <span>Severity</span><span>Alert</span><span>Camera / vehicle</span><span>Status</span><span>Raised</span><span />
           </div>
-
-          <div className="al-feed" role="list">
-            {filtered.map(alert => (
-              <AlertRow
-                key={alert.id}
-                alert={alert}
-                isSelected={drawerAlertId === alert.id}
-                onView={() => {
-                  setDrawerAlertId(alert.id);
-                  setDrawerListAlert(alert);
-                }}
-              />
+          <div>
+            {filtered.map((alert, i) => (
+              <AlertRow key={alert.id} alert={alert} index={i} isSelected={drawerAlertId === alert.id}
+                onView={() => { setDrawerAlertId(alert.id); setDrawerListAlert(alert); }} />
             ))}
           </div>
-
-          {/* Load more */}
           {hasMore && (
-            <div className="al-load-more-wrap">
-              <button
-                className="al-load-more-btn"
-                onClick={loadMore}
-                disabled={loadingMore}
-                aria-busy={loadingMore}
-              >
-                {loadingMore
-                  ? <><Loader2 size={15} className="al-spin" /> Loading…</>
-                  : 'Load More'}
+            <div className="al-list__more">
+              <button className="btn" onClick={loadMore} disabled={loadingMore} aria-busy={loadingMore}>
+                {loadingMore ? <><Loader2 size={16} className="al-spin" aria-hidden="true" /> Loading…</> : 'Load more'}
               </button>
             </div>
           )}
-        </>
+        </div>
       )}
 
-      {/* Details drawer */}
       {drawerAlertId && (
-        <DetailsDrawer
-          key={drawerAlertId}
-          alertId={drawerAlertId}
-          listAlert={drawerListAlert}
-          onClose={() => { setDrawerAlertId(null); setDrawerListAlert(null); }}
-          onResolved={handleResolved}
-        />
+        <DetailsDrawer key={drawerAlertId} alertId={drawerAlertId} listAlert={drawerListAlert}
+          onClose={closeDrawer} onResolved={handleResolved} />
       )}
     </div>
   );

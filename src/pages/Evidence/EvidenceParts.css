@@ -1,0 +1,14 @@
+/* Confidence meter shared by evidence, OCR review and reports */
+.conf-meter { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 4px var(--sp-2); }
+.conf-meter__label { font-size: var(--fs-xs); color: var(--text-3); text-transform: uppercase; letter-spacing: 0.06em; font-weight: 600; }
+.conf-meter__value { font-size: var(--fs-sm); font-weight: 600; }
+.conf-meter__track { grid-column: 1 / -1; height: 6px; border-radius: 999px; background: var(--surface-3); overflow: hidden; }
+.conf-meter__fill { display: block; height: 100%; border-radius: inherit; transform-origin: left; animation: conf-grow var(--dur-slow) var(--ease-out) both; }
+.conf-meter--success .conf-meter__fill { background: linear-gradient(90deg, #15803d, var(--success)); }
+.conf-meter--success .conf-meter__value { color: #86efac; }
+.conf-meter--warning .conf-meter__fill { background: linear-gradient(90deg, #b45309, var(--warning)); }
+.conf-meter--warning .conf-meter__value { color: #fcd34d; }
+.conf-meter--danger .conf-meter__fill { background: linear-gradient(90deg, #b91c1c, var(--danger)); }
+.conf-meter--danger .conf-meter__value { color: #fca5a5; }
+.conf-meter--none { font-size: var(--fs-sm); }
+@keyframes conf-grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }

@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { Plus, Minus, Crosshair, Layers } from 'lucide-react';
-import './MapControls.css';
 
 const MapControls = ({ mapRef, layers, setLayers }) => {
   const [showLayers, setShowLayers] = useState(false);
@@ -14,38 +13,36 @@ const MapControls = ({ mapRef, layers, setLayers }) => {
     setLayers(prev => ({ ...prev, [key]: !prev[key] }));
 
   return (
-    <div className="vt-map-controls">
-      <div className="control-group">
-        <button className="control-btn" onClick={handleZoomIn}  title="Zoom In"><Plus  size={18} /></button>
-        <button className="control-btn" onClick={handleZoomOut} title="Zoom Out"><Minus size={18} /></button>
+    <div className="vt-controls">
+      <div className="vt-controls__group">
+        <button type="button" className="vt-controls__btn" onClick={handleZoomIn} aria-label="Zoom in" title="Zoom in"><Plus size={16} aria-hidden="true" /></button>
+        <button type="button" className="vt-controls__btn" onClick={handleZoomOut} aria-label="Zoom out" title="Zoom out"><Minus size={16} aria-hidden="true" /></button>
       </div>
-
-      <div className="control-group">
-        <button className="control-btn" onClick={handleRecenter} title="Recenter Map">
-          <Crosshair size={18} />
+      <div className="vt-controls__group">
+        <button type="button" className="vt-controls__btn" onClick={handleRecenter} aria-label="Recenter map" title="Recenter map">
+          <Crosshair size={16} aria-hidden="true" />
         </button>
       </div>
-
-      <div className="control-group layers-group">
+      <div className="vt-controls__group vt-controls__layers">
         <button
-          className={`control-btn ${showLayers ? 'active' : ''}`}
+          type="button"
+          className={`vt-controls__btn ${showLayers ? 'is-active' : ''}`}
           onClick={() => setShowLayers(s => !s)}
-          title="Toggle Layers"
+          aria-label="Toggle layers menu"
+          aria-expanded={showLayers}
+          title="Layers"
         >
-          <Layers size={18} />
+          <Layers size={16} aria-hidden="true" />
         </button>
-
         {showLayers && (
-          <div className="layers-menu">
-            <h4>MAP LAYERS</h4>
-            <label className="layer-toggle">
+          <div className="vt-layers anim-fade">
+            <div className="vt-layers__title">Map layers</div>
+            <label className="vt-layers__item">
               <input type="checkbox" checked={layers.trajectory ?? true} onChange={() => toggleLayer('trajectory')} />
-              <span className="checkmark" />
               Trajectory
             </label>
-            <label className="layer-toggle">
+            <label className="vt-layers__item">
               <input type="checkbox" checked={layers.vehicles ?? true} onChange={() => toggleLayer('vehicles')} />
-              <span className="checkmark" />
               Vehicles
             </label>
           </div>

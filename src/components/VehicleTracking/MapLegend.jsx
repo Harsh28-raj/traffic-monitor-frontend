@@ -1,27 +1,16 @@
 import React from 'react';
-import './MapLegend.css';
+
+const ITEMS = [['first', 'First sighting'], ['mid', 'Intermediate'], ['last', 'Latest sighting'], ['only', 'Only sighting']];
 
 const MapLegend = () => (
-  <div className="vt-map-legend">
-    <div className="legend-section">
-      <h4>TRAJECTORY</h4>
-      <div className="legend-item">
-        <span className="legend-dot" style={{ backgroundColor: '#34D399' }} />
-        First Sighting
+  <div className="vt-legend" aria-label="Map legend">
+    <div className="vt-legend__title">Trajectory</div>
+    {ITEMS.map(([key, label]) => (
+      <div className="vt-legend__item" key={key}>
+        <span className={`vt-legend__dot vt-legend__dot--${key}`} aria-hidden="true" />
+        {label}
       </div>
-      <div className="legend-item">
-        <span className="legend-dot" style={{ backgroundColor: '#38BDF8' }} />
-        Intermediate
-      </div>
-      <div className="legend-item">
-        <span className="legend-dot" style={{ backgroundColor: '#FB7185' }} />
-        Latest Sighting
-      </div>
-      <div className="legend-item">
-        <span className="legend-dot" style={{ backgroundColor: '#FBBF24' }} />
-        Only Sighting
-      </div>
-    </div>
+    ))}
   </div>
 );
 

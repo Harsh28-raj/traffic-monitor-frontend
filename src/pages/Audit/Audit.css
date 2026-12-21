@@ -1,0 +1,14 @@
+/* Access audit */
+.au-toolbar { display: flex; align-items: center; gap: var(--sp-3); flex-wrap: wrap; }
+.au-table td { white-space: nowrap; }
+.au-route { font-family: var(--font-mono); font-size: var(--fs-sm); color: var(--text-2); max-width: 420px; overflow: hidden; text-overflow: ellipsis; }
+.au-method { font-family: var(--font-mono); font-size: 11px; font-weight: 700; letter-spacing: 0.04em; padding: 2px 8px; border-radius: 5px; border: 1px solid; display: inline-block; min-width: 58px; text-align: center; }
+.au-method--get { color: #7dd3fc; background: var(--accent-soft); border-color: rgba(56, 189, 248, 0.35); }
+.au-method--post { color: #86efac; background: var(--success-soft); border-color: rgba(34, 197, 94, 0.35); }
+.au-method--patch, .au-method--put { color: #fcd34d; background: var(--warning-soft); border-color: rgba(245, 158, 11, 0.35); }
+.au-method--delete { color: #fca5a5; background: var(--danger-soft); border-color: rgba(239, 68, 68, 0.35); }
+.au-ms { color: var(--text-2); }
+.au-ms--slow { color: #fcd34d; }
+.au-pager { display: flex; justify-content: space-between; align-items: center; padding: var(--sp-3) var(--sp-4); border-top: 1px solid var(--border); }
+.au-user { display: inline-flex; align-items: center; gap: var(--sp-2); }
+.au-avatar { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); font-size: 11px; font-weight: 700; text-transform: uppercase; }
