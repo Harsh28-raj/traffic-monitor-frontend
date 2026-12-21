@@ -4,8 +4,8 @@
   "buildCommand": "VITE_API_BASE_URL= npm run build",
   "outputDirectory": "dist",
   "rewrites": [
-    { "source": "/api/:path*", "destination": "https://traffic-monitor-api.onrender.com/api/:path*" },
-    { "source": "/health", "destination": "https://traffic-monitor-api.onrender.com/health" },
+    { "source": "/api/:path*", "destination": "https://traffic-monitor-api-gkbj.onrender.com/api/:path*" },
+    { "source": "/health", "destination": "https://traffic-monitor-api-gkbj.onrender.com/health" },
     { "source": "/(.*)", "destination": "/index.html" }
   ]
 }
