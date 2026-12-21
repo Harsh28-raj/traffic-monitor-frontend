@@ -1,6 +1,8 @@
 /* Evidence search: toolbar, result grid, verified journey */
-.ev-toolbar .field { flex: 1 1 150px; min-width: 140px; }
-.ev-submit { flex: 0 0 auto; }
+.ev-toolbar { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); align-items: end; }
+.ev-toolbar .field { min-width: 0; }
+.ev-submit { width: 100%; }
+@media (max-width: 1100px) { .ev-toolbar { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
 .ev-resultbar { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); flex-wrap: wrap; }
 .ev-resultbar--end { justify-content: flex-end; }
@@ -65,7 +67,7 @@
   .ev-journey__map { border-right: none; border-bottom: 1px solid var(--border); }
 }
 @media (max-width: 560px) {
-  .ev-toolbar .field { flex-basis: 100%; }
+  .ev-toolbar { grid-template-columns: 1fr; }
   .ev-submit { width: 100%; }
   .ev-grid { grid-template-columns: 1fr; }
   .ev-timeline__thumb { display: none; }

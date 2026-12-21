@@ -22,7 +22,7 @@ const TYPE_LABELS = {
   LOITERING:             'Loitering',
 };
 
-const humanType = (t) => TYPE_LABELS[t] || t?.replace(/_/g, ' ').toLowerCase().replace(/\b\w/g, c => c.toUpperCase()) || '—';
+const humanType = (t) => TYPE_LABELS[t] || t?.replace(/_/g, ' ').toLowerCase().replace(/\b\w/g, c => c.toUpperCase()).replace(/\bOcr\b/g, 'OCR') || '—';
 
 const normSev = (raw = '') => (raw || '').toUpperCase();
 

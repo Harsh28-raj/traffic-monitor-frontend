@@ -10,6 +10,7 @@
 .wl-table td { vertical-align: middle; }
 .wl-table tr.is-expired td { opacity: 0.75; }
 .wl-reason { color: var(--text-2); min-width: 200px; }
+.wl-expiry .mono { white-space: nowrap; }
 .wl-expiry { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; font-size: var(--fs-xs); }
 .wl-actions-col { text-align: right; }
 .wl-actions { display: flex; gap: 4px; justify-content: flex-end; }

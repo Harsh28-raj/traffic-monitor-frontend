@@ -94,7 +94,7 @@ const VehicleMap = ({
       >
         {hasTrajectory && <BoundsController points={trajectoryPoints} />}
 
-        <TileLayer url={CARTO_DARK.url} attribution={CARTO_DARK.attribution} subdomains={CARTO_DARK.subdomains} />
+        <TileLayer url={CARTO_DARK.url} attribution={CARTO_DARK.attribution} subdomains={CARTO_DARK.subdomains} className={CARTO_DARK.className} />
 
         {/* Trajectory polyline — only when ≥ 2 real points */}
         {layers.trajectory && polylinePath.length >= 2 && (

@@ -93,7 +93,7 @@ function Journey({ journey, onClose }) {
           {located.length > 0 ? (
             <MapContainer key={`${journey.plate}:${journey.source}`} bounds={located.map(s => [s.latitude, s.longitude])}
               boundsOptions={{ padding: [40, 40], maxZoom: 15 }} style={{ height: '100%', minHeight: 360, zIndex: 0 }} scrollWheelZoom={false}>
-              <TileLayer attribution={CARTO_DARK.attribution} url={CARTO_DARK.url} subdomains={CARTO_DARK.subdomains} />
+              <TileLayer attribution={CARTO_DARK.attribution} url={CARTO_DARK.url} subdomains={CARTO_DARK.subdomains} className={CARTO_DARK.className} />
               {segments.map((segment, index) => <Polyline key={`glow-${index}`} positions={segment.map(([lng, lat]) => [lat, lng])}
                 pathOptions={{ color: '#38bdf8', weight: 10, opacity: 0.18 }} />)}
               {segments.map((segment, index) => <Polyline key={index} positions={segment.map(([lng, lat]) => [lat, lng])}
@@ -122,7 +122,7 @@ function Journey({ journey, onClose }) {
                 </div>
                 <div className="ev-timeline__sub">
                   {item.seconds_since_previous != null
-                    ? <Badge>+{(item.seconds_since_previous / 60).toFixed(1)} minutes after previous sighting</Badge>
+                    ? <Badge>+{durationLabel(item.seconds_since_previous)} after previous sighting</Badge>
                     : <Badge tone="success">First verified sighting</Badge>}
                   {item.latitude == null && <Badge tone="warning">Location unavailable</Badge>}
                 </div>

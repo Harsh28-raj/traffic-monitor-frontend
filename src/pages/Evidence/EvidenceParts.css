@@ -12,3 +12,17 @@
 .conf-meter--danger .conf-meter__value { color: #fca5a5; }
 .conf-meter--none { font-size: var(--fs-sm); }
 @keyframes conf-grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+
+/* Dark-tuned OpenStreetMap tiles for evidence and trajectory maps */
+.leaflet-tile-pane .dark-tiles, .dark-tiles { filter: invert(1) hue-rotate(195deg) brightness(0.82) contrast(0.92) saturate(0.45); }
+/* Mono inputs keep a normal placeholder */
+.ocr-plate-input::placeholder, .wl-plate-input::placeholder { font-family: var(--font-sans); letter-spacing: normal; font-weight: 400; font-size: var(--fs-md); }
+/* Keep stat tiles two-up on phones for the investigation pages */
+@media (max-width: 760px) {
+  .vt-page .grid-4, .al-page .grid-4, .reports-page .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .watchlist-page .grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-2); }
+  .vt-page .stat, .al-page .stat, .reports-page .stat, .watchlist-page .stat { padding: var(--sp-3); }
+  .vt-page .stat__value, .al-page .stat__value, .reports-page .stat__value, .watchlist-page .stat__value { font-size: var(--fs-xl); }
+  .vt-page .stat__meta, .al-page .stat__meta, .reports-page .stat__meta, .watchlist-page .stat__meta { font-size: var(--fs-xs); }
+  .watchlist-page .stat__icon { display: none; }
+}

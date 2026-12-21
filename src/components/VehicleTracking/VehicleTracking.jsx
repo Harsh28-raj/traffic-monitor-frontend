@@ -6,6 +6,7 @@ import VehicleDetails from './VehicleDetails';
 import { getVehicles, getVehicle, getVehicleDetections, getVehicleTrajectory } from '../../api/vehicles';
 import { Car, Activity, MapPin, Camera } from 'lucide-react';
 import { PageHeader, StatTile, Badge, Notice } from '../ui';
+import '../../pages/Evidence/EvidenceParts.css';
 import './VehicleTracking.css';
 
 /**

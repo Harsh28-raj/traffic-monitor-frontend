@@ -124,7 +124,8 @@
 }
 @media (max-width: 760px) {
   .vt-shell { grid-template-columns: 1fr; }
-  .vt-sidebar { height: 340px; }
+  .vt-sidebar { height: auto; max-height: 340px; }
+  .vt-list { min-height: 72px; }
   .vt-map-area { height: 380px; }
   .vt-legend { display: none; }
   .vt-map-hint { white-space: normal; text-align: center; }
