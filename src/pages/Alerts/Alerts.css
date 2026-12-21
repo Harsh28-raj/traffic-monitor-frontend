@@ -96,3 +96,10 @@
   .al-toolbar .field { flex: 1 1 100%; }
   .al-count { margin-left: 0; }
 }
+
+@media (max-width: 760px) {
+  .al-page .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .al-page .stat { padding: var(--sp-3); }
+  .al-page .stat__value { font-size: var(--fs-xl); }
+  .al-page .stat__meta { font-size: var(--fs-xs); }
+}
